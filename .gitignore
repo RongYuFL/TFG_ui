@@ -7,8 +7,31 @@ build/
 dist/
 *.egg-info/
 
-SyncTalk/SyncTalk/
+# Environment
+*venv/
+
+# Data
+*.wav
+SyncTalk/
+static/
 
 GPT-SoVITS/
 
 test_data/
+
+docs/
+
+# AutoDL
+
+**/.ipynb_checkpoints/
+
+# Test
+
+tests/
+
+# other
+launch.json
+*.code-workspace
+.specstory/
+.cursorindexingignore
+.DS_Store

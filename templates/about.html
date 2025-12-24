@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SelfTalk Intelligence Lab Talking System · 关于我们</title>
+    <script>
+        (function () {
+            try {
+                var storedTheme = localStorage.getItem('preferredTheme');
+                if (storedTheme === 'light') {
+                    document.documentElement.classList.add('theme-light');
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- 直接内联 index.html 的整体样式 + 关于我们专用样式 -->
+    
+</head>
+
+<body class="main-bg about-page">
+    <!-- 顶部导航 -->
+    <div class="nav">
+        <div class="nav-logo">
+            <div class="nav-logo-mark"></div>
+            <div>
+                <div class="nav-logo-text-main">SelfTalk Intelligence Lab</div>
+                <div class="nav-logo-text-sub">Talking System</div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">首页</a>
+            <a href="{{ url_for('chat_system') }}">人机对话</a>
+            <a href="{{ url_for('model_training') }}">模型训练</a>
+            <a href="{{ url_for('video_generation') }}">视频生成</a>
+              <a href="/realtime_talk.html">实时对话</a>
+              <a href="{{ url_for('about') }}">关于我们</a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle" type="button" aria-label="一键切换主题">切换样式</button>
+            <a href="{{ url_for('index') }}" class="nav-cta">
+                返回首页
+            </a>
+        </div>
+    </div>
+
+    <div class="page-wrapper">
+        <div class="page-inner">
+            <!-- 顶部说明卡片 -->
+            <div class="hero-card">
+                <div class="badge">
+                    <div class="badge-dot"></div>
+                    <span>ABOUT · SelfTalk Talking System</span>
+                </div>
+                <h1 class="headline">关于我们 · <span>PROJECT MEMBERS</span></h1>
+                <p class="subline">
+                    SelfTalk Talking System 由 7 名成员共同完成，覆盖前端界面设计、语音识别、语音合成、模型训练、
+                    部署运维和文档展示等环节。本页面仅展示项目成员及分工，便于老师快速了解小组在系统中的角色划分。
+                </p>
+            </div>
+
+            <!-- 成员介绍区域 -->
+            <div class="contact-card">
+                <div class="team-card-title">项目成员介绍</div>
+                <div class="team-card-desc">
+                    以下为本项目的 7 位成员及其主要分工：
+                </div>
+
+                <div class="member-grid">
+                    <!-- 1：项目负责人 -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <!-- 替换后的照片区域 -->
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/wyh.jpg') }}" alt="王宇行 项目负责人">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">王宇行</div>
+                                    <div class="member-major">计算机科学与技术 · 项目负责人</div>
+                                    <span class="member-role-tag">总体规划 / 任务分配</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责整体方案设计与进度把控，协调前后端接口，对接华为云与算力平台。
+                                    关注项目的<strong>可落地性</strong>和<strong>演示效果</strong>，带领小组完成从需求到展示的闭环。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">项目管理</span>
+                                        <span class="skill-chip">接口设计</span>
+                                        <span class="skill-chip">文档统筹</span>
+                                    </div>
+                                    <span class="member-index">01 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2：你自己 · 前端 -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/lzy.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">刘兆钰</div>
+                                    <div class="member-major">计算机科学与技术 · 前端开发</div>
+                                    <span class="member-role-tag">前端 UI / 交互</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责项目前端界面设计与实现，包括首页、“关于我们”界面、人机对话入口等。
+                                    使用 Flask 模板 + HTML + CSS 完成布局与样式，重点提升<strong>界面一致性</strong>和<strong>使用体验</strong>。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">HTML / CSS</span>
+                                        <span class="skill-chip">Flask 模板</span>
+                                        <span class="skill-chip">交互设计</span>
+                                    </div>
+                                    <span class="member-index">02 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3：ASR -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/zyl.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">左逸龙</div>
+                                    <div class="member-major">计算机科学与技术 · 语音识别模块</div>
+                                    <span class="member-role-tag">ASR & 对话理解</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责语音识别（ASR）模块接入与调优，设计前端上传音频的调用方式，
+                                    确保可以<strong>稳定输出文本结果</strong>，为后续语义理解与对话逻辑提供输入。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">ASR</span>
+                                        <span class="skill-chip">Python</span>
+                                        <span class="skill-chip">接口联调</span>
+                                    </div>
+                                    <span class="member-index">03 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4：TTS -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/wsh.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">王舒晗</div>
+                                    <div class="member-major">计算机科学与技术 · 语音合成模块</div>
+                                    <span class="member-role-tag">TTS & 声音克隆</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责语音合成与声音克隆流程，实现文本到语音的转换，
+                                    尝试不同说话人风格与情感表达，让系统的输出<strong>更自然、更接近真实人声</strong>。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">TTS</span>
+                                        <span class="skill-chip">声码器</span>
+                                        <span class="skill-chip">音频处理</span>
+                                    </div>
+                                    <span class="member-index">04 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5：模型训练 -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/hyy.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">黄一扬</div>
+                                    <div class="member-major">计算机科学与技术 · 模型训练</div>
+                                    <span class="member-role-tag">训练脚本 / 日志</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责训练脚本与实验配置管理，跟踪不同超参数下的效果与收敛情况，
+                                    输出可复现的<strong>训练流水线</strong>和<strong>对比实验</strong>。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">深度学习</span>
+                                        <span class="skill-chip">PyTorch</span>
+                                        <span class="skill-chip">实验管理</span>
+                                    </div>
+                                    <span class="member-index">05 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6：部署运维 -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/xh.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">徐昊</div>
+                                    <div class="member-major">计算机科学与技术 · 部署运维</div>
+                                    <span class="member-role-tag">环境配置 / 部署</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责服务器环境与依赖配置，处理 GPU、驱动与库版本问题，
+                                    把后端模型稳定部署在 Autodl / 华为云等平台上。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">Linux</span>
+                                        <span class="skill-chip">环境管理</span>
+                                        <span class="skill-chip">部署脚本</span>
+                                    </div>
+                                    <span class="member-index">06 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7：文档与展示 -->
+                    <div class="member-card">
+                        <div class="member-main">
+                            <div class="member-photo">
+                                <img src="{{ url_for('static', filename='photos/wj.jpg') }}">
+                            </div>
+                            <div class="member-content">
+                                <div>
+                                    <div class="member-name">王检</div>
+                                    <div class="member-major">计算机科学与技术 · 文档与展示</div>
+                                    <span class="member-role-tag">环境配置 / 部署</span>
+                                </div>
+                                <div class="member-intro">
+                                    负责服务器环境与依赖配置，处理 GPU、驱动与库版本问题，
+                                    把后端模型稳定部署在 Autodl / 华为云等平台上。
+                                </div>
+                                <div class="member-footer">
+                                    <div class="member-skills">
+                                        <span class="skill-chip">技术写作</span>
+                                        <span class="skill-chip">可视化</span>
+                                        <span class="skill-chip">汇报展示</span>
+                                    </div>
+                                    <span class="member-index">07 / 07</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                © 2025 SelfTalk Intelligence Lab · SelfTalk Project
+            </div>
+        </div>
+    </div>
+    <script defer src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
+</body>
+
+</html>

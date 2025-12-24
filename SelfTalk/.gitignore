@@ -1,0 +1,7 @@
+checkpoints/
+log/
+logs/
+
+vocaset/*
+!vocaset/output/
+!vocaset/FLAME_masks.pkl

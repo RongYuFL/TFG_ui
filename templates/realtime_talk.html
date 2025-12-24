@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>实时对话界面 - SelfTalk Intelligence Lab</title>
+    <script>
+        (function () {
+            try {
+                var storedTheme = localStorage.getItem('preferredTheme');
+                if (storedTheme === 'light') {
+                    document.documentElement.classList.add('theme-light');
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+
+<body class="main-bg realtime-page">
+  <header class="nav">
+    <div class="nav-logo">
+      <div class="nav-logo-mark"></div>
+      <div>
+        <div class="nav-logo-text-main">SelfTalk Intelligence Lab</div>
+        <div class="nav-logo-text-sub">Intelligent Talking System</div>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a href="/">首页</a>
+      <a href="/chat_system">人机对话</a>
+      <a href="/model_training">模型训练</a>
+      <a href="/video_generation">视频生成</a>
+      <a href="/realtime_talk.html">实时对话</a>
+      <a href="/about">关于我们</a>
+    </nav>
+    <div class="nav-actions">
+        <button class="theme-toggle" type="button" aria-label="一键切换主题">切换样式</button>
+        <button class="nav-cta" onclick="window.location.href='/'">返回首页</button>
+    </div>
+  </header>
+
+  <main class="page-wrapper">
+    <div class="page-inner">
+      <div class="hero-card">
+        <div class="badge"><div class="badge-dot"></div><span>REALTIME · SelfTalk Talking System</span></div>
+        <h1 class="headline">实时对话界面 · <span>LIVE</span></h1>
+        <p class="subline">使用本地麦克风与云端对话模型实时交流 · 语音输入 · 语音输出 · 低延迟</p>
+        <div class="status-pill">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">未连接</span>
+        </div>
+      </div>
+
+      <div class="video-page-container">
+        <div class="dialog-display">
+          <div class="dialog-card">
+            <div class="dialog-card-header">
+              <div class="tab-menu">
+                <button class="tab-button active" data-tab-target="guidePane">使用指南</button>
+                <button class="tab-button" data-tab-target="logPane">详细记录</button>
+              </div>
+              <span class="inline-text" id="latencyLabel">等待连接...</span>
+            </div>
+            <div class="tab-pane guide-pane active" data-tab-pane id="guidePane">
+              <h4>如何开始实时对话</h4>
+              <p>本系统需要使用 WebSocket 中转服务交互。<span class="guide-highlight">推荐网关：ws://127.0.0.1:8765</span> 直接填写在右侧的输入框中，可获得最低延迟。</p>
+              <ul class="guide-steps">
+                <li class="guide-step"><strong>1. 检查浏览器</strong> ：使用不低于 Chrome/Edge 118 的版本，并在 HTTPS 或 localhost 下运行。</li>
+                <li class="guide-step"><strong>2. 给予麦克风权限</strong> ：首次点击「连接 + 开始语音」时，系统会弹出权限提示，请选择允许。</li>
+                <li class="guide-step"><strong>3. 输入中转服务地址</strong> ：如果使用本地中转，直接保留推荐值 ws://127.0.0.1:8765；若需连接远程，请按需填写。</li>
+                <li class="guide-step"><strong>4. 开始对话</strong> ：点击右侧按钮后，提示"已连接"即可说话，也可以在文本框输入文字消息。</li>
+              </ul>
+            </div>
+            <div class="tab-pane" data-tab-pane id="logPane">
+              <div id="chatLog" class="chat-log">
+                <div class="chat-msg system">
+                  <span class="role">系统</span>
+                  <span class="content">欢迎使用实时对话，点击右侧「连接 + 开始语音」，并确认浏览器麦克风权限已开启。</span>
+                </div>
+              </div>
+              <div class="small-hint">提示：为了更好的麦克风权限体验，建议使用 Chrome / Edge，并在 HTTPS 下访问。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-group">
+            <label>WebSocket 网关地址（中转服务）</label>
+            <input id="wsUrlInput" type="text" placeholder="">
+          </div>
+
+          <div class="form-group">
+            <label>文本输入（可选）</label>
+            <textarea id="textInput" placeholder="在这里输入文字消息，也会通过同一个通道发送给模型。"></textarea>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="secondary-btn" id="sendTextBtn">发送文本</button>
+              <button type="button" class="secondary-btn" id="clearLogBtn">清空记录</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>实时语音控制</label>
+            <!-- 新增：音量控制区域（复用共用CSS） -->
+            <div class="volume-control" style="margin-bottom: 12px;">
+              <label for="volumeSlider">语音输出音量</label>
+              <div class="volume-slider-wrapper">
+                <span class="volume-icon">🔊</span>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1">
+                <span class="volume-value" id="volumeValue">100%</span>
+              </div>
+            </div>
+            <!-- 原有按钮区域 -->
+            <div class="btn-row">
+              <button type="button" class="primary-btn" id="startBtn">连接 + 开始语音</button>
+              <button type="button" class="secondary-btn" id="stopBtn">停止对话</button>
+            </div>
+            <div class="small-hint">对话开始后，浏览器会持续推送本地麦克风音频到服务器，服务器调用云端模型并返回语音结果。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">© 2025 SelfTalk Intelligence Lab · Realtime Talking · All Rights Reserved</footer>
+  
+<script>
+    const $ = (id) => document.getElementById(id);
+  
+    const wsUrlInput = $("wsUrlInput");
+    const sendTextBtn = $("sendTextBtn");
+    const clearLogBtn = $("clearLogBtn");
+    const startBtn = $("startBtn");
+    const stopBtn = $("stopBtn");
+    const textInput = $("textInput");
+    const chatLog = $("chatLog");
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabPanes = document.querySelectorAll("[data-tab-pane]");
+  
+    const statusDot = $("statusDot");
+    const statusText = $("statusText");
+    const latencyLabel = $("latencyLabel");
+
+    // 新增：音量控制相关元素
+    const volumeSlider = $("volumeSlider");
+    const volumeValue = $("volumeValue");
+    let volumeGainNode = null; // 音量控制节点
+  
+    let ws = null;
+    let wsReadyPromise = null;
+  
+    let audioCtx = null;
+    let micStream = null;
+    let sourceNode = null;
+    let processor = null;
+    let muteGain = null;
+    let running = false;
+  
+    const ttsQueue = [];
+    let ttsPlaying = false;
+  
+    function setStatus(online, text) {
+      statusDot.classList.toggle("online", !!online);
+      statusText.textContent = text;
+    }
+  
+    function appendMsg(role, content) {
+      const roleMap = { user: "用户", assistant: "助手", system: "系统" };
+      const div = document.createElement("div");
+      div.className = `chat-msg ${role}`;
+      div.innerHTML = `<span class="role">${roleMap[role] || roleMap.system}</span>
+                       <span class="content"></span>`;
+      div.querySelector(".content").textContent = content;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function activateTab(targetId) {
+      tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tabTarget === targetId));
+      tabPanes.forEach(pane => pane.classList.toggle("active", pane.id === targetId));
+    }
+  
+    function getWsUrl() {
+      const manual = (wsUrlInput.value || "").trim();
+      if (manual) return manual;
+    
+      // 强制本机
+      return `ws://127.0.0.1:8765`;
+    }
+  
+    function waitWsOpen() {
+      if (!ws) return Promise.reject(new Error("尚未创建连接"));
+      if (ws.readyState === WebSocket.OPEN) return Promise.resolve();
+      if (wsReadyPromise) return wsReadyPromise;
+  
+      wsReadyPromise = new Promise((resolve, reject) => {
+        const onOpen = () => { cleanup(); resolve(); };
+        const onErr = (e) => { cleanup(); reject(e); };
+        const onClose = () => { cleanup(); reject(new Error("连接已关闭")); };
+  
+        const cleanup = () => {
+          ws.removeEventListener("open", onOpen);
+          ws.removeEventListener("error", onErr);
+          ws.removeEventListener("close", onClose);
+          wsReadyPromise = null;
+        };
+  
+        ws.addEventListener("open", onOpen);
+        ws.addEventListener("error", onErr);
+        ws.addEventListener("close", onClose);
+      });
+  
+      return wsReadyPromise;
+    }
+  
+    function connectWS() {
+      const url = getWsUrl();
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        appendMsg("system", "已经连接到实时网关，无需重复操作。");
+        return;
+      }
+  
+      ws = new WebSocket(url);
+      ws.binaryType = "arraybuffer";
+      wsReadyPromise = null;
+  
+      setStatus(false, "连接中…");
+      latencyLabel.textContent = "连接中…";
+  
+      ws.onopen = () => {
+        setStatus(true, "已连接");
+        latencyLabel.textContent = "已连接";
+        appendMsg("system", "已连接到实时网关：" + url);
+      };
+  
+      ws.onclose = () => {
+        setStatus(false, "未连接");
+        latencyLabel.textContent = "连接关闭";
+        appendMsg("system", "实时对话已断开，可稍后重新连接。");
+      };
+  
+      ws.onerror = () => {
+        setStatus(false, "连接错误");
+        latencyLabel.textContent = "连接错误";
+        appendMsg("system", "连接遇到问题，请检查网络或网关地址。");
+      };
+  
+      ws.onmessage = (evt) => {
+        if (typeof evt.data === "string") {
+          let msg;
+          try { msg = JSON.parse(evt.data); } catch { appendMsg("system", "收到的服务消息暂时无法识别。"); return; }
+
+          if (msg.type === "asr") appendMsg("assistant", "识别结果：" + msg.text);
+          else if (msg.type === "partial") latencyLabel.textContent = "识别中… " + (msg.text || "");
+          else if (msg.type === "log") appendMsg("system", msg.message || "");
+          else if (msg.type === "error") appendMsg("system", "服务提示：" + (msg.message || "出现未知错误"));
+          else if (msg.type === "upstream") {
+            appendMsg("system", "服务正在准备更完整的回答，请稍候…");
+          } else {
+            appendMsg("system", "收到新的服务消息。");
+          }
+          return;
+        }
+  
+        // 二进制：TTS PCM 16k s16le mono（如果后端推了）
+        enqueueTtsPcm(evt.data);
+      };
+    }
+  
+    // ===== 音频：重采样 + PCM16 =====
+    function floatTo16BitPCM(float32Array) {
+      const buf = new ArrayBuffer(float32Array.length * 2);
+      const view = new DataView(buf);
+      for (let i = 0; i < float32Array.length; i++) {
+        let s = Math.max(-1, Math.min(1, float32Array[i]));
+        view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return buf;
+    }
+  
+    function resampleTo16k(float32Array, inRate) {
+      const outRate = 16000;
+      if (inRate === outRate) return float32Array;
+      const ratio = inRate / outRate;
+      const outLen = Math.round(float32Array.length / ratio);
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const idx = i * ratio;
+        const i0 = Math.floor(idx);
+        const i1 = Math.min(i0 + 1, float32Array.length - 1);
+        const frac = idx - i0;
+        out[i] = float32Array[i0] * (1 - frac) + float32Array[i1] * frac;
+      }
+      return out;
+    }
+  
+    // ===== TTS 播放队列 =====
+    function enqueueTtsPcm(arrayBuffer) {
+      ttsQueue.push(arrayBuffer);
+      if (!ttsPlaying) playNextTts();
+    }
+  
+    async function playNextTts() {
+      if (ttsQueue.length === 0) { ttsPlaying = false; return; }
+      ttsPlaying = true;
+      const buf = ttsQueue.shift();
+      await playPcm16kS16LE(buf);
+      playNextTts();
+    }
+  
+    async function playPcm16kS16LE(arrayBuffer) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      
+      // 新增：初始化音量控制节点
+      if (!volumeGainNode) {
+        volumeGainNode = audioCtx.createGain();
+        volumeGainNode.gain.value = volumeSlider.value;
+        volumeGainNode.connect(audioCtx.destination);
+      }
+  
+      const int16 = new Int16Array(arrayBuffer);
+      const float32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+  
+      const audioBuffer = audioCtx.createBuffer(1, float32.length, 16000);
+      audioBuffer.copyToChannel(float32, 0);
+  
+      return new Promise((resolve) => {
+        const node = audioCtx.createBufferSource();
+        node.buffer = audioBuffer;
+        // 新增：通过音量节点连接到输出，而非直接连destination
+        node.connect(volumeGainNode);
+        node.onended = resolve;
+        node.start();
+      });
+    }
+  
+    // ===== MIC streaming =====
+    async function startMic() {
+      connectWS();
+      await waitWsOpen();
+  
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+  
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+  
+      sourceNode = audioCtx.createMediaStreamSource(micStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+  
+      muteGain = audioCtx.createGain();
+      muteGain.gain.value = 0;
+  
+      const inRate = audioCtx.sampleRate;
+      latencyLabel.textContent = `麦克风就绪 · ${inRate} Hz`;
+  
+      processor.onaudioprocess = (e) => {
+        if (!running) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const resampled = resampleTo16k(input, inRate);
+        const pcmBuf = floatTo16BitPCM(resampled);
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(pcmBuf);
+      };
+  
+      sourceNode.connect(processor);
+      processor.connect(muteGain);
+      muteGain.connect(audioCtx.destination);
+  
+      ws.send(JSON.stringify({ type: "start", format: "pcm_s16le", sample_rate: 16000, channels: 1 }));
+      running = true;
+      appendMsg("system", "实时语音已开始，正在传输麦克风声音。");
+    }
+  
+    function stopMic() {
+      running = false;
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "stop" }));
+  
+      if (processor) processor.disconnect();
+      if (sourceNode) sourceNode.disconnect();
+      if (muteGain) muteGain.disconnect();
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+  
+      processor = null;
+      sourceNode = null;
+      muteGain = null;
+      micStream = null;
+  
+      latencyLabel.textContent = "已停止";
+      appendMsg("system", "实时语音已停止，麦克风已关闭。");
+    }
+  
+    // ===== 新增：音量控制逻辑 =====
+    function initVolumeControl() {
+      // 初始化音量显示
+      volumeValue.textContent = `${Math.round(volumeSlider.value * 100)}%`;
+      
+      // 滑块改变时更新音量
+      volumeSlider.addEventListener('input', function() {
+        const volume = parseFloat(this.value);
+        // 更新音量节点
+        if (volumeGainNode) {
+          volumeGainNode.gain.value = volume;
+        }
+        // 更新显示
+        volumeValue.textContent = `${Math.round(volume * 100)}%`;
+        // 切换音量图标
+        const volumeIcon = document.querySelector('.volume-icon');
+        if (volume === 0) {
+          volumeIcon.textContent = '🔇';
+        } else if (volume < 0.5) {
+          volumeIcon.textContent = '🔈';
+        } else {
+          volumeIcon.textContent = '🔊';
+        }
+      });
+    }
+  
+    // ===== UI =====
+    startBtn.onclick = async () => {
+      try { await startMic(); }
+      catch (e) { appendMsg("system", "无法启动实时语音：" + (e && e.message ? e.message : e)); }
+    };
+  
+    stopBtn.onclick = () => stopMic();
+  
+    sendTextBtn.onclick = async () => {
+      const text = (textInput.value || "").trim();
+      if (!text) return;
+  
+      connectWS();
+      try { await waitWsOpen(); } catch { appendMsg("system", "尚未连接到实时网关，请先点击\"连接 + 开始语音\"。"); return; }
+  
+      ws.send(JSON.stringify({ type: "text", text }));
+      appendMsg("user", text);
+      textInput.value = "";
+    };
+  
+    clearLogBtn.onclick = () => {
+      chatLog.innerHTML = "";
+      appendMsg("system", "已清空记录");
+    };
+  
+    // 默认填一个合理值（可改）
+    if (!wsUrlInput.value) wsUrlInput.value = "";
+
+    // 浏览器能力检测：提醒并禁用开始按钮（如果不支持 getUserMedia）
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      appendMsg("system", "当前浏览器无法打开麦克风，请使用最新版 Chrome/Edge，并通过 HTTPS 或 localhost 访问。");
+      try { startBtn.disabled = true; } catch (e) {}
+    }
+
+    // 初始化标签切换和音量控制
+    tabButtons.forEach(btn => btn.addEventListener("click", () => activateTab(btn.dataset.tabTarget)));
+    setStatus(false, "未连接");
+    initVolumeControl(); // 初始化音量控制
+</script>
+    <script defer src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
+</body>
+</html>

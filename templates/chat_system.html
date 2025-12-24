@@ -3,376 +3,537 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>实时对话系统</title>
+    <title>人机对话界面 - SelfTalk</title>
+    <script>
+        (function () {
+            try {
+                var storedTheme = localStorage.getItem('preferredTheme');
+                if (storedTheme === 'light') {
+                    document.documentElement.classList.add('theme-light');
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
-        body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            background-color: #f5f5f5;
-            margin: 0;
-            padding: 20px;
-            color: #333;
-        }
-
-        h2 {
+        /* 复用文件上传样式 */
+        .file-upload-area {
+            border: 2px dashed rgba(99, 102, 241, 0.5);
+            border-radius: 12px;
+            padding: 15px;
             text-align: center;
-            color: #2c3e50;
-            margin-bottom: 30px;
-        }
-
-        .video-page-container {
-            display: flex;
-            max-width: 1200px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-
-        .video-display {
-            flex: 1;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .video-display video {
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-            margin-bottom: 20px;
-        }
-
-        .form-section {
-            flex: 1;
-            padding: 20px;
-            background: #f9f9f9;
-            border-left: 1px solid #eee;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-            color: #555;
-        }
-
-        select, input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 16px;
-            box-sizing: border-box;
-        }
-
-        .generate-btn {
-            width: 100%;
-            padding: 12px;
-            background-color: #3498db;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .generate-btn:hover {
-            background-color: #2980b9;
-        }
-
-        .voice-recorder {
-            margin-top: 20px;
-            padding: 20px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-
-        .recorder-title {
-            font-size: 18px;
-            margin-bottom: 15px;
-            color: #2c3e50;
-        }
-
-        .record-btn {
-            padding: 12px 24px;
-            background-color: #e74c3c;
-            color: white;
-            border: none;
-            border-radius: 50px;
-            font-size: 16px;
             cursor: pointer;
             transition: all 0.3s;
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin: 0 auto 15px;
+            background: rgba(99, 102, 241, 0.05);
         }
 
-        .record-btn:hover {
-            background-color: #c0392b;
-            transform: scale(1.05);
+        .file-upload-area:hover {
+            border-color: rgba(99, 102, 241, 0.8);
+            background: rgba(99, 102, 241, 0.1);
         }
 
-        .record-btn.recording {
-            background-color: #2ecc71;
-            animation: pulse 1.5s infinite;
+        .file-upload-area.has-file {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
         }
 
-        .record-btn.recording:hover {
-            background-color: #27ae60;
+        .file-upload-area .upload-icon {
+            font-size: 1.5em;
+            margin-bottom: 5px;
         }
 
-        @keyframes pulse {
-            0% {
-                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
-            }
-            70% {
-                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
-            }
+        .file-upload-area .upload-text {
+            color: #888;
+            font-size: 0.9em;
         }
 
-        .timer {
-            font-size: 24px;
+        .file-upload-area .file-name {
+            color: #10b981;
             font-weight: bold;
-            color: #2c3e50;
-            margin: 15px 0;
+            word-break: break-all;
+            font-size: 0.9em;
         }
 
-        .recording-indicator {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin: 10px 0;
+        .file-upload-area input[type="file"] {
+            display: none;
         }
 
-        .recording-dot {
-            width: 12px;
-            height: 12px;
-            background-color: #e74c3c;
-            border-radius: 50%;
-            animation: blink 1.5s infinite;
+        .audio-hint {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 4px;
         }
 
-        @keyframes blink {
-            0%, 50% {
-                opacity: 1;
-            }
-            51%, 100% {
-                opacity: 0;
-            }
-        }
-
-        .status-message {
-            margin-top: 10px;
-            font-size: 14px;
-            color: #7f8c8d;
+        /* 录音区域特定样式 */
+        .voice-recorder-active {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+            border-color: #ef4444;
         }
     </style>
 </head>
 
-<body class="subpage-bg">
-    <h2>实时对话系统</h2>
-    <div class="video-page-container">
-        <div class="video-display">
-            <!-- 语音录制器 -->
-            <div class="voice-recorder">
-                <button id="recordButton" class="record-btn">
-                    <span>●</span> 开始录音
-                </button>
-                <div class="timer" id="timer">00:00</div>
-                <div class="recording-indicator" id="recordingIndicator" style="display: none;">
-                    <div class="recording-dot"></div>
-                    <span>正在录音...</span>
-                </div>
-                <div class="status-message" id="statusMessage">准备录音</div>
+<body class="main-bg">
+    <!-- 顶部导航 -->
+    <header class="nav">
+        <div class="nav-logo">
+            <div class="nav-logo-mark"></div>
+            <div>
+                <div class="nav-logo-text-main">SelfTalk Chat</div>
+                <div class="nav-logo-text-sub">Intelligent Talking System</div>
             </div>
-            <!-- 左侧视频显示 -->
-            <video id="chatVideo" controls width="420">
-                <source src="{{ url_for('static', filename='videos/sample.mp4') }}" type="video/mp4">
-            </video>
         </div>
-
-        <!-- 右侧参数区 -->
-        <div class="form-section">
-            <form id="chatForm">
-                <div class="form-group">
-                    <label>模型名称</label>
-                    <select name="model_name">
-                        <option value="model1">Model 1</option>
-                        <option value="model2">Model 2</option>
-                        <option value="SyncTalk">SyncTalk</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>模型目录地址</label>
-                    <input type="text" name="model_param" placeholder="请输入模型目录路径">
-                </div>
-
-                <div class="form-group">
-                    <label>语音克隆模型名称</label>
-                    <select name="voice_clone">
-                        <option value="cloneA">Voice Clone A</option>
-                        <option value="cloneB">Voice Clone B</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>对话API选择</label>
-                    <select name="api_choice">
-                        <option value="openai">OpenAI API</option>
-                        <option value="azure">Azure Speech API</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="generate-btn">🎤 开始对话</button>
-            </form>
+        <nav class="nav-links">
+            <a href="/">首页</a>
+            <a href="/chat_system">人机对话</a>
+            <a href="/model_training">模型训练</a>
+            <a href="/video_generation">视频生成</a>
+            <a href="/realtime_talk.html">实时对话</a>
+            <a href="/about">关于我们</a>
+        </nav>
+        <div class="nav-actions">
+            <button class="theme-toggle" type="button" aria-label="一键切换主题">切换样式</button>
+            <button class="nav-cta" onclick="window.location.href='/'">
+                        返回首页
+                    </button>
         </div>
-    </div>
+    </header>
+
+    <!-- 页面内容 -->
+    <main class="page-wrapper">
+        <div class="page-inner">
+            <!-- 顶部说明卡片 -->
+            <div class="hero-card">
+                <div class="badge">
+                    <div class="badge-dot"></div>
+                    <span>CHAT · SelfTalk Talking System</span>
+                </div>
+                <h1 class="headline">人机对话界面 · <span>CHAT SYSTEM</span></h1>
+                <p class="subline">
+                    实时语音交互 · 智能回复 · 表情同步生成
+                </p>
+            </div>
+
+            <div class="video-page-container">
+                <!-- 左侧：录音 + 视频 -->
+                <div class="video-display">
+                    <!-- 录音控制区 -->
+                    <div class="voice-recorder">
+                        <div class="recorder-title">🎤 语音输入</div>
+                        <button id="recordButton" class="record-btn">
+                            <span>●</span> 开始录音
+                        </button>
+                        <div class="timer" id="timer">00:00</div>
+                        <div class="recording-indicator" id="recordingIndicator" style="display: none;">
+                            <div class="recording-dot"></div>
+                            <span>正在录音...</span>
+                        </div>
+                        <div class="status-message" id="statusMessage">准备就绪，请点击录音</div>
+                    </div>
+
+                    <!-- 视频显示区 -->
+                    <video id="chatVideo" controls width="420" style="margin-top: 20px;">
+                        <source src="{{ url_for('static', filename='videos/sample.mp4') }}" type="video/mp4">
+                    </video>
+
+                    <div class="volume-control">
+                        <label for="volumeSlider">视频音量</label>
+                        <div class="volume-slider-wrapper">
+                            <span class="volume-icon">🔊</span>
+                            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1">
+                            <span class="volume-value" id="volumeValue">100%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：参数表单 -->
+                <div class="form-section">
+                    <form id="chatForm" enctype="multipart/form-data">
+                        <!-- 模型选择 -->
+                        <div class="form-group">
+                            <label>选择对话模型</label>
+                            <select name="model_name" id="modelSelect">
+                                <option value="">加载中...</option>
+                            </select>
+                        </div>
+
+                        <!-- 隐藏的 Device 字段 (后端自动处理, 但前端可能留作备用或显示) -->
+                        <input type="hidden" name="device" value="cuda">
+
+                        <!-- 参考音频上传 -->
+                        <div class="form-group">
+                            <label>音色参考音频 (5-15秒)</label>
+                            <div class="file-upload-area" id="refInfoUploadArea">
+                                <div class="upload-icon">🎵</div>
+                                <div class="upload-text">选择参考音频</div>
+                                <div class="file-name" id="refFileName" style="display: none;"></div>
+                                <input type="file" name="reference_audio" id="refFileInput" accept=".wav">
+                            </div>
+                            <div class="audio-hint">格式：.wav，时长：5~30秒 (推荐10-15秒)</div>
+                        </div>
+
+                        <!-- Subject 选择 -->
+                        <div class="form-group">
+                            <label>人脸模板 (Subject)</label>
+                            <select name="subject" id="subjectSelect">
+                                <option value="">加载中...</option>
+                            </select>
+                        </div>
+
+                        <!-- 隐藏字段存放录音路径 -->
+                        <input type="hidden" name="recording_path" id="recordingPathInput">
+
+                        <button type="submit" class="generate-btn" id="startChatBtn" disabled>
+                            🎤 等待录音完成...
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2025 SelfTalk Chat System · All Rights Reserved
+    </footer>
 
     <script>
-        // 语音录制功能
-        let mediaRecorder;
-        let audioChunks = [];
+        // ============ 全局变量 ============
+        let audioContext;
+        let mediaStreamSource;
+        let scriptProcessor;
+        let audioBuffers = []; // 存储 PCM 数据 (Float32)
         let isRecording = false;
+        let recordingLength = 0;
+        let sampleRate;
         let startTime;
         let timerInterval;
-        
+
+        // ============ 初始化 ============
+        document.addEventListener('DOMContentLoaded', function () {
+            loadModels();
+            loadSubjects();
+            setupFileUpload();
+        });
+
+        // ============ 加载模型列表 ============
+        async function loadModels() {
+            try {
+                const res = await fetch('/api/models');
+                const data = await res.json();
+                const select = document.getElementById('modelSelect');
+
+                if (data.status === 'success' && data.models.length > 0) {
+                    select.innerHTML = '';
+                    data.models.forEach(model => {
+                        const opt = document.createElement('option');
+                        opt.value = model.value;
+                        opt.dataset.path = model.path;
+                        opt.textContent = model.label;
+                        select.appendChild(opt);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">请先训练模型</option>';
+                }
+            } catch (err) {
+                console.error('加载模型失败:', err);
+            }
+        }
+
+        // ============ 加载 Subject 列表 ============
+        async function loadSubjects() {
+            try {
+                const res = await fetch('/api/subjects');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    const select = document.getElementById('subjectSelect');
+                    select.innerHTML = '';
+                    data.subjects.forEach(subject => {
+                        const opt = document.createElement('option');
+                        opt.value = subject.value;
+                        opt.textContent = subject.label;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (err) {
+                console.error('加载 Subject 失败:', err);
+            }
+        }
+
+        // ============ 文件上传处理 ============
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('refInfoUploadArea');
+            const fileInput = document.getElementById('refFileInput');
+            const fileName = document.getElementById('refFileName');
+            const uploadText = uploadArea.querySelector('.upload-text');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', function () {
+                if (this.files.length > 0) {
+                    const file = this.files[0];
+                    if (!file.name.toLowerCase().endsWith('.wav')) {
+                        alert('请上传 .wav 格式的音频文件');
+                        this.value = '';
+                        return;
+                    }
+                    if (file.size > 10 * 1024 * 1024) { // 10MB
+                        alert('文件过大，请上传小于 10MB 的音频');
+                        this.value = '';
+                        return;
+                    }
+                    fileName.textContent = file.name;
+                    fileName.style.display = 'block';
+                    uploadText.style.display = 'none';
+                    uploadArea.classList.add('has-file');
+                }
+            });
+        }
+
+        // ============ 录音逻辑 (AudioContext DIY WAV) ============
         const recordButton = document.getElementById('recordButton');
         const timerDisplay = document.getElementById('timer');
         const recordingIndicator = document.getElementById('recordingIndicator');
         const statusMessage = document.getElementById('statusMessage');
-        
-        // 格式化时间显示
-        function formatTime(seconds) {
-            const mins = Math.floor(seconds / 60);
-            const secs = seconds % 60;
-            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-        
-        // 更新计时器
-        function updateTimer() {
-            const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
-            timerDisplay.textContent = formatTime(elapsedSeconds);
-        }
-        
-        // 开始录音
-        async function startRecording() {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
-                audioChunks = [];
-                
-                mediaRecorder.ondataavailable = event => {
-                    audioChunks.push(event.data);
-                };
-                
-                mediaRecorder.onstop = () => {
-                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                    
-                    // 创建FormData并发送到服务器
-                    const formData = new FormData();
-                    formData.append('audio', audioBlob, 'input.wav');
-                    
-                    fetch('/save_audio', {
-                        method: 'POST',
-                        body: formData
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.status === 'success') {
-                            statusMessage.textContent = '录音已结束';
-                        } else {
-                            statusMessage.textContent = '保存录音失败';
-                        }
-                    })
-                    .catch(error => {
-                        console.error('保存录音错误:', error);
-                        statusMessage.textContent = '保存录音时出错';
-                    });
-                    
-                    // 停止所有音频轨道
-                    stream.getTracks().forEach(track => track.stop());
-                };
-                
-                mediaRecorder.start();
-                isRecording = true;
-                recordButton.innerHTML = '<span>■</span> 停止录音';
-                recordButton.classList.add('recording');
-                recordingIndicator.style.display = 'flex';
-                statusMessage.textContent = '正在录音...';
-                
-                // 启动计时器
-                startTime = Date.now();
-                timerInterval = setInterval(updateTimer, 1000);
-                
-            } catch (error) {
-                console.error('获取麦克风权限失败:', error);
-                statusMessage.textContent = '无法访问麦克风，请检查权限设置';
-            }
-        }
-        
-        // 停止录音
-        function stopRecording() {
-            if (mediaRecorder && isRecording) {
-                mediaRecorder.stop();
-                isRecording = false;
-                recordButton.innerHTML = '<span>●</span> 开始录音';
-                recordButton.classList.remove('recording');
-                recordingIndicator.style.display = 'none';
-                statusMessage.textContent = '录音完成，正在保存...';
-                
-                // 停止计时器
-                clearInterval(timerInterval);
-            }
-        }
-        
-        // 录音按钮点击事件
-        recordButton.addEventListener('click', () => {
+        const startChatBtn = document.getElementById('startChatBtn');
+
+        recordButton.addEventListener('click', toggleRecording);
+
+        async function toggleRecording() {
             if (!isRecording) {
                 startRecording();
             } else {
                 stopRecording();
             }
-        });
-        
-        document.getElementById('chatForm').addEventListener('submit', function (e) {
-            e.preventDefault();
-            const formData = new FormData(this);
+        }
 
-            fetch('/chat_system', {
-                method: 'POST',
-                body: formData
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        const videoEl = document.getElementById('chatVideo');
-                        const newSrc = data.video_path + '?t=' + new Date().getTime();
-                        videoEl.src = newSrc;
-                        videoEl.load();
-                        videoEl.play();
-                        alert('对话完成！');
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 }); // 尝试请求 16k
+                sampleRate = audioContext.sampleRate;
+                console.log('AudioContext sampling rate:', sampleRate);
+
+                mediaStreamSource = audioContext.createMediaStreamSource(stream);
+                // bufferSize 4096, 1 input channel, 1 output channel
+                scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                audioBuffers = [];
+                recordingLength = 0;
+
+                scriptProcessor.onaudioprocess = function (e) {
+                    if (!isRecording) return;
+                    const inputBuffer = e.inputBuffer.getChannelData(0);
+                    // Deep copy
+                    const bufferCopy = new Float32Array(inputBuffer);
+                    audioBuffers.push(bufferCopy);
+                    recordingLength += bufferCopy.length;
+                };
+
+                mediaStreamSource.connect(scriptProcessor);
+                scriptProcessor.connect(audioContext.destination);
+
+                isRecording = true;
+                startTime = Date.now();
+
+                // UI 更新
+                recordButton.innerHTML = '<span>■</span> 停止录音';
+                recordButton.classList.add('recording');
+                recordingIndicator.style.display = 'flex';
+                statusMessage.textContent = '正在录音...';
+                startChatBtn.disabled = true;
+                startChatBtn.textContent = '请先完成录音';
+
+                timerInterval = setInterval(updateTimer, 1000);
+
+            } catch (err) {
+                console.error('无法访问麦克风:', err);
+                alert('无法访问麦克风，请检查权限设置');
+            }
+        }
+
+        async function stopRecording() {
+            isRecording = false;
+            clearInterval(timerInterval);
+
+            // 停止 AudioContext 和 Stream
+            if (mediaStreamSource) mediaStreamSource.disconnect();
+            if (scriptProcessor) scriptProcessor.disconnect();
+            if (audioContext) await audioContext.close();
+
+            // UI 更新
+            recordButton.innerHTML = '<span>●</span> 重新录音';
+            recordButton.classList.remove('recording');
+            recordingIndicator.style.display = 'none';
+            statusMessage.textContent = '正在处理录音...';
+            updateTimer();
+
+            // 处理音频数据并上传
+            const wavBlob = encodeWAV(audioBuffers, recordingLength, sampleRate);
+            uploadAudio(wavBlob);
+        }
+
+        function updateTimer() {
+            if (!isRecording) {
+                timerDisplay.textContent = '00:00';
+                return;
+            }
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${minutes}:${seconds}`;
+        }
+
+        // ============ WAV 编码 ============
+        function encodeWAV(buffers, totalLength, sampleRate) {
+            // 1. Flatten buffer
+            const resultBuffer = new Float32Array(totalLength);
+            let offset = 0;
+            for (let i = 0; i < buffers.length; i++) {
+                resultBuffer.set(buffers[i], offset);
+                offset += buffers[i].length;
+            }
+
+            // 2. Resample if needed (Backend likes 16k, if context is > 16k, we could downsample here, 
+            //    but simple WAV header is safer first. Let's stick to what we got or simple decimation if needed.
+            //    Most browsers support context creation with sampleRate: 16000 now.
+
+            // 3. Create WAV file
+            const buffer = new ArrayBuffer(44 + resultBuffer.length * 2);
+            const view = new DataView(buffer);
+
+            // RIFF chunk descriptor
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + resultBuffer.length * 2, true);
+            writeString(view, 8, 'WAVE');
+
+            // fmt sub-chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, 1, true); // Mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true); // 16 - bit
+
+            // data sub-chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, resultBuffer.length * 2, true);
+
+            // Write PCM samples
+            floatTo16BitPCM(view, 44, resultBuffer);
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        function floatTo16BitPCM(output, offset, input) {
+            for (let i = 0; i < input.length; i++, offset += 2) {
+                let s = Math.max(-1, Math.min(1, input[i]));
+                s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                output.setInt16(offset, s, true);
+            }
+        }
+
+        // ============ 上传录音 ============
+        async function uploadAudio(audioBlob) {
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'recording.wav');
+
+            statusMessage.textContent = '正在上传录音...';
+            try {
+                const response = await fetch('/save_audio', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    console.log('录音上传成功:', data.filepath);
+                    document.getElementById('recordingPathInput').value = data.filepath;
+                    statusMessage.textContent = '✅ 录音已保存，准备对话';
+                    startChatBtn.disabled = false;
+                    startChatBtn.textContent = '🎤 开始对话';
+                } else {
+                    statusMessage.textContent = '❌ 录音上传失败: ' + data.message;
+                }
+            } catch (error) {
+                console.error('上传错误:', error);
+                statusMessage.textContent = '❌ 上传错误，请重试';
+            }
+        }
+
+        // ============ 音量控制 ============
+        const videoEl = document.getElementById('chatVideo');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        volumeSlider.addEventListener('input', function () {
+            videoEl.volume = this.value;
+            volumeValue.textContent = `${Math.round(this.value * 100)}%`;
+        });
+
+        // ============ 提交对话表单 ============
+        document.getElementById('chatForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            // 验证必填项
+            const modelName = this.elements['model_name'].value;
+            const refAudio = this.elements['reference_audio'].files[0];
+            const recordingPath = document.getElementById('recordingPathInput').value;
+
+            if (!modelName) { alert('请选择模型'); return; }
+            if (!refAudio) { alert('请上传参考音频'); return; }
+            if (!recordingPath) { alert('请先录音'); return; }
+
+            const formData = new FormData(this);
+            // 添加 model_path
+            const modelSelect = document.getElementById('modelSelect');
+            const selectedOption = modelSelect.options[modelSelect.selectedIndex];
+            if (selectedOption && selectedOption.dataset.path) {
+                formData.append('model_path', selectedOption.dataset.path);
+            }
+
+            const btn = document.getElementById('startChatBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ 生成中...(预计3-5分钟)';
+            statusMessage.textContent = '🤔 AI 正在处理您的请求...';
+
+            try {
+                const res = await fetch('/chat_system', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    videoEl.src = data.video_path + '?t=' + Date.now();
+                    videoEl.load();
+                    videoEl.play();
+                    statusMessage.textContent = '✅ 回复已生成';
+                    // 显示 AI 回复文本
+                    if (data.answer) {
+                        statusMessage.textContent = `🤖 AI: ${data.answer}`;
                     }
-                })
-                .catch(err => console.error('错误:', err));
+                } else {
+                    statusMessage.textContent = '❌生成失败: ' + data.message;
+                    alert('生成失败: ' + data.message);
+                }
+            } catch (err) {
+                console.error('对话请求失败:', err);
+                statusMessage.textContent = '❌ 网络请求失败';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🎤 开始对话';
+            }
         });
     </script>
+    <script defer src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
 </body>
 
 </html>

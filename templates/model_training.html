@@ -3,90 +3,704 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>模型训练界面</title>
+    <title>模型训练界面 - SelfTalk</title>
+    <script>
+        (function () {
+            try {
+                var storedTheme = localStorage.getItem('preferredTheme');
+                if (storedTheme === 'light') {
+                    document.documentElement.classList.add('theme-light');
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* 多选下拉样式 */
+        .multi-select-container {
+            position: relative;
+        }
+
+        .multi-select-dropdown {
+            max-height: 140px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(20, 20, 40, 0.9);
+            padding: 6px;
+            margin-top: 4px;
+        }
+
+        .multi-select-item {
+            display: flex;
+            align-items: center;
+            padding: 4px 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .multi-select-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .multi-select-item input[type="checkbox"] {
+            margin-right: 10px;
+            accent-color: #06b6d4;
+        }
+
+        .multi-select-item.group-header {
+            font-size: 0.85em;
+            color: #888;
+            padding-top: 10px;
+            cursor: default;
+        }
+
+        .multi-select-item.group-header:hover {
+            background: transparent;
+        }
+
+        /* 模型名称（可选） */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        /* 模型管理面板样式 */
+
+        /* 覆盖 app.css 中的样式，固定容器高度 */
+        .video-page-container {
+            height: 80vh;
+            /* 固定高度为视口的80% */
+            min-height: 600px;
+            max-height: 950px;
+        }
+
+        .video-display {
+            height: 100%;
+            overflow: hidden;
+            /* 防止内容溢出 */
+        }
+
+        .left-panel-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 20px;
+            overflow: hidden;
+            /* 防止内容溢出 */
+        }
+
+        .model-management-panel {
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            flex: 1;
+            /* 与 training-progress 各占50% */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(6, 182, 212, 0.1);
+        }
+
+        .panel-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .model-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .model-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 3px solid #06b6d4;
+        }
+
+        .model-item .model-name {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .model-item .model-meta {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .model-item .model-meta-line {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .model-item .count-value {
+            color: #67e8f9;
+        }
+
+        .model-item .model-actions {
+            margin-top: 8px;
+        }
+
+        .model-item .btn-delete {
+            font-size: 0.8em;
+            color: #ef4444;
+            cursor: pointer;
+        }
+
+        .model-item .btn-delete:hover {
+            text-decoration: underline;
+        }
+
+        /* 训练进度面板 */
+        .training-progress {
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 12px;
+            padding: 16px;
+            flex: 1;
+            /* 与 model-management-panel 各占50% */
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(6, 182, 212, 0.1);
+            overflow: hidden;
+            /* 防止内容溢出 */
+        }
+
+        .training-progress.active {
+            display: flex;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .progress-title {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .log-output {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85em;
+            flex: 1;
+            overflow-y: auto;
+            color: #22d3ee;
+            line-height: 1.5;
+            text-align: left;
+            /* 左对齐 */
+            white-space: pre-wrap;
+            /* 保留空格和换行 */
+            word-break: break-word;
+            min-height: 150px;
+        }
+
+        /* tqdm 进度条独立行 */
+        .progress-bar-line {
+            background: rgba(6, 182, 212, 0.1);
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9em;
+            color: #67e8f9;
+            white-space: nowrap;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .video-display {
+            flex: 1.6 !important;
+            display: block;
+            /* 取消原来的 layout 限制，使用内部 container */
+        }
+
+        .model-management-panel {
+            width: 90%;
+        }
+
+        /* 右侧表单区域：使用父容器高度百分比，并支持滚动 */
+        .form-section {
+            height: 100%;
+            max-height: 100%;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+    </style>
 </head>
 
-<body class="subpage-bg">
-    <h2>模型训练界面</h2>
-    <div class="video-page-container">
-        <!-- 左侧：训练结果视频 -->
-        <div class="video-display">
-            <video id="trainVideo" controls width="420">
-                <source src="{{ url_for('static', filename='videos/sample.mp4') }}" type="video/mp4">
-            </video>
+<body class="main-bg">
+    <!-- 顶部导航 -->
+    <header class="nav">
+        <div class="nav-logo">
+            <div class="nav-logo-mark"></div>
+            <div>
+                <div class="nav-logo-text-main">SelfTalk Training</div>
+                <div class="nav-logo-text-sub">Intelligent Talking System</div>
+            </div>
         </div>
-
-        <!-- 右侧：输入框 -->
-        <div class="form-section">
-            <form id="trainForm">
-                <div class="form-group">
-                    <label>模型选择</label>
-                    <select name="model_choice">
-                        <option value="modelA">Model A</option>
-                        <option value="modelB">Model B</option>
-                        <option value="SyncTalk">SyncTalk</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>参考视频/图像地址</label>
-                    <input type="text" name="ref_video" placeholder="请输入参考视频或图像的相对路径">
-                </div>
-
-                <div class="form-group">
-                    <label>GPU选择</label>
-                    <select name="gpu_choice">
-                        <option value="GPU0">GPU 0</option>
-                        <option value="GPU1">GPU 1</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Epoch（训练轮数）</label>
-                    <input type="number" name="epoch" min="1" value="10">
-                </div>
-
-                <div class="form-group">
-                    <label>自定义训练参数</label>
-                    <textarea name="custom_params" placeholder="请输入自定义参数..."></textarea>
-                </div>
-
-                <button type="submit" class="generate-btn">Training!</button>
-            </form>
+        <nav class="nav-links">
+            <a href="/">首页</a>
+            <a href="/chat_system">人机对话</a>
+            <a href="/model_training">模型训练</a>
+            <a href="/video_generation">视频生成</a>
+            <a href="/realtime_talk.html">实时对话</a>
+            <a href="/about">关于我们</a>
+        </nav>
+        <div class="nav-actions">
+            <button class="theme-toggle" type="button" aria-label="一键切换主题">切换样式</button>
+            <button class="nav-cta" onclick="window.location.href='/'">
+                        返回首页
+                    </button>
         </div>
-    </div>
+    </header>
+
+    <!-- 页面内容 -->
+    <main class="page-wrapper">
+        <div class="page-inner">
+            <!-- 顶部说明卡片 -->
+            <div class="hero-card">
+                <div class="badge">
+                    <div class="badge-dot"></div>
+                    <span>MODEL · SelfTalk Talking System</span>
+                </div>
+                <h1 class="headline">模型训练界面 · <span>TRAIN</span></h1>
+                <p class="subline">
+                    配置训练参数 · 选择训练数据 · 启动 SelfTalk 模型训练
+                </p>
+            </div>
+
+            <div class="video-page-container">
+                <!-- 左侧：模型管理面板 + 训练日志 -->
+                <div class="video-display" style="min-width: 400px;">
+                    <div class="left-panel-container">
+                        <!-- 上半部分：模型列表 -->
+                        <div class="model-management-panel">
+                            <div class="panel-title">📦 已训练模型</div>
+                            <div class="model-list" id="modelList">
+                                <div style="color: #888; text-align: center; padding: 20px;">
+                                    加载中...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 下半部分：训练日志 -->
+                        <div class="training-progress active" id="trainingProgress">
+                            <div class="progress-header">
+                                <div class="progress-title">
+                                    🚀 训练日志
+                                    <span id="trainingStatusText"
+                                        style="font-weight: normal; font-size: 0.85em; margin-left: 10px; color: #888;">(准备就绪)</span>
+                                </div>
+                                <div id="trainingTimer"
+                                    style="font-family: monospace; color: #06b6d4; font-weight: bold;">00:00:00</div>
+                            </div>
+                            <div class="log-output" id="logOutput">等待训练开始...</div>
+                            <div class="progress-bar-line" id="progressBarLine" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：训练参数表单 -->
+                <div class="form-section">
+                    <form id="trainForm">
+                        <!-- 模型名称（可选） -->
+                        <div class="form-group">
+                            <label>模型名称（可选，留空自动生成）</label>
+                            <input type="text" name="model_name" placeholder="例如：我的第一个模型">
+                        </div>
+
+                        <!-- 设备选择 -->
+                        <div class="form-group">
+                            <label>选择设备</label>
+                            <select name="device" id="deviceSelect">
+                                <option value="cpu">加载中...</option>
+                            </select>
+                        </div>
+
+                        <!-- Epoch -->
+                        <div class="form-group">
+                            <label>Epoch（训练轮数）</label>
+                            <input type="number" name="epoch" min="1" value="10">
+                        </div>
+
+                        <!-- 训练集 Subject（多选） -->
+                        <div class="form-group multi-select-container">
+                            <label>训练集 Subject（建议选择 6-8 个）</label>
+                            <div class="multi-select-dropdown" id="trainSubjectsDropdown"></div>
+                            <input type="hidden" name="train_subjects" id="trainSubjectsInput">
+                        </div>
+
+                        <!-- 验证集 Subject（多选） -->
+                        <div class="form-group multi-select-container">
+                            <label>验证集 Subject（建议选择 2 个）</label>
+                            <div class="multi-select-dropdown" id="valSubjectsDropdown"></div>
+                            <input type="hidden" name="val_subjects" id="valSubjectsInput">
+                        </div>
+
+                        <!-- 测试集 Subject（多选，可选） -->
+                        <div class="form-group multi-select-container">
+                            <label>测试集 Subject（可选）</label>
+                            <div class="multi-select-dropdown" id="testSubjectsDropdown"></div>
+                            <input type="hidden" name="test_subjects" id="testSubjectsInput">
+                        </div>
+
+                        <button type="submit" class="generate-btn" id="trainBtn">🚀 开始训练</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2025 SelfTalk Training System · All Rights Reserved
+    </footer>
 
     <script>
-        document.getElementById('trainForm').addEventListener('submit', function (e) {
+        // ============ 全局变量 ============
+        let allSubjects = [];
+        let selectedTrainSubjects = [];
+        let selectedValSubjects = [];
+        let selectedTestSubjects = [];
+
+        // ============ 初始化 ============
+        document.addEventListener('DOMContentLoaded', function () {
+            loadDevices();
+            loadSubjects();
+            loadModels();
+        });
+
+        // ============ 加载设备列表 ============
+        async function loadDevices() {
+            try {
+                const res = await fetch('/api/devices');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    const select = document.getElementById('deviceSelect');
+                    select.innerHTML = '';
+                    data.devices.forEach(device => {
+                        const opt = document.createElement('option');
+                        opt.value = device.value;
+                        opt.textContent = device.label;
+                        if (device.value === data.default) {
+                            opt.selected = true;
+                        }
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (err) {
+                console.error('加载设备列表失败:', err);
+            }
+        }
+
+        // ============ 加载 Subject 列表 ============
+        async function loadSubjects() {
+            try {
+                const res = await fetch('/api/subjects');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    allSubjects = data.subjects;
+                    const defaults = data.defaults;
+
+                    // 设置默认选中
+                    selectedTrainSubjects = [...defaults.train];
+                    selectedValSubjects = [...defaults.val];
+                    selectedTestSubjects = [...defaults.test];
+
+                    // 渲染多选列表
+                    renderMultiSelect('trainSubjects', allSubjects, selectedTrainSubjects);
+                    renderMultiSelect('valSubjects', allSubjects, selectedValSubjects);
+                    renderMultiSelect('testSubjects', allSubjects, selectedTestSubjects);
+                }
+            } catch (err) {
+                console.error('加载 Subject 列表失败:', err);
+            }
+        }
+
+        // ============ 渲染多选组件 ============
+        function renderMultiSelect(prefix, subjects, selectedList) {
+            const dropdown = document.getElementById(prefix + 'Dropdown');
+            const hiddenInput = document.getElementById(prefix + 'Input');
+
+            dropdown.innerHTML = '';
+            subjects.forEach(subject => {
+                const item = document.createElement('div');
+                item.className = 'multi-select-item';
+                const isChecked = selectedList.includes(subject.value);
+                item.innerHTML = `
+                    <input type="checkbox" id="${prefix}_${subject.value}" 
+                           ${isChecked ? 'checked' : ''} 
+                           data-value="${subject.value}">
+                    <label for="${prefix}_${subject.value}">${subject.label}</label>
+                `;
+                item.querySelector('input').addEventListener('change', function () {
+                    if (this.checked) {
+                        if (!selectedList.includes(subject.value)) {
+                            selectedList.push(subject.value);
+                        }
+                    } else {
+                        const idx = selectedList.indexOf(subject.value);
+                        if (idx > -1) selectedList.splice(idx, 1);
+                    }
+                    updateTags(prefix, selectedList);
+                });
+                dropdown.appendChild(item);
+            });
+
+            updateTags(prefix, selectedList);
+        }
+
+        // ============ 更新选中状态 ============
+        function updateTags(prefix, selectedList) {
+            const hiddenInput = document.getElementById(prefix + 'Input');
+            // 更新隐藏输入
+            hiddenInput.value = selectedList.join(' ');
+        }
+
+        // ============ 加载已训练模型 ============
+        async function loadModels() {
+            try {
+                const res = await fetch('/api/models');
+                const data = await res.json();
+                const container = document.getElementById('modelList');
+
+                if (data.status === 'success' && data.models.length > 0) {
+                    container.innerHTML = '';
+                    data.models.forEach(model => {
+                        const item = document.createElement('div');
+                        item.className = 'model-item';
+
+                        // 辅助方法
+                        const fmtSub = (list) => list && list.length ? list.join(', ') : '无';
+                        const countSub = (list) => list ? list.length : 0;
+
+                        item.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div class="model-name" title="路径: ${model.path || '未知'}" style="font-size: 1.1em;">${model.value}</div>
+                                <div style="font-size: 0.8em; color: #888; white-space: nowrap; margin-left: 10px;">${model.created_at || ''}</div>
+                            </div>
+                            
+                            <div class="model-meta" style="margin-top: 8px; font-size: 0.85em;">
+                                <div class="model-meta-line" style="display: flex; gap: 15px; margin-bottom: 6px;">
+                                    <span title="训练轮数">🔄 Epochs: ${model.epochs || '?'}</span>
+                                    <span title="数据集">📚 ${model.dataset || 'Unknown'}</span>
+                                </div>
+                                <div title="${fmtSub(model.train_subjects)}" style="cursor: help; margin-bottom: 2px;">
+                                    🏋️ 训练集: <span class="count-value">${countSub(model.train_subjects)} subjects</span>
+                                </div>
+                                <div title="${fmtSub(model.val_subjects)}" style="cursor: help; margin-bottom: 2px;">
+                                    🧪 验证集: <span class="count-value">${countSub(model.val_subjects)} subjects</span>
+                                </div>
+                                <div title="${fmtSub(model.test_subjects)}" style="cursor: help;">
+                                    📝 测试集: <span class="count-value">${countSub(model.test_subjects)} subjects</span>
+                                </div>
+                            </div>
+
+                            <div class="model-actions" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; padding-top: 8px; text-align: right;">
+                                <span class="btn-delete" data-name="${model.value}">🗑️ 删除记录</span>
+                            </div>
+                        `;
+                        item.querySelector('.btn-delete').addEventListener('click', async function () {
+                            if (confirm('确定要删除这个模型记录吗？（不会删除实际文件）')) {
+                                await deleteModel(this.dataset.name);
+                            }
+                        });
+                        container.appendChild(item);
+                    });
+                } else {
+                    container.innerHTML = '<div style="color: #888; text-align: center; padding: 20px;">暂无已训练模型</div>';
+                }
+            } catch (err) {
+                console.error('加载模型列表失败:', err);
+            }
+        }
+
+        // ============ 删除模型 ============
+        async function deleteModel(name) {
+            try {
+                const res = await fetch('/api/models', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    loadModels();
+                } else {
+                    alert('删除失败: ' + data.message);
+                }
+            } catch (err) {
+                console.error('删除模型失败:', err);
+            }
+        }
+
+        // ============ 提交训练表单 ============
+        let trainingTimerInterval;
+        let trainingPollingInterval;
+        let currentTaskId = null;
+        let currentLogIndex = 0;
+
+        document.getElementById('trainForm').addEventListener('submit', async function (e) {
             e.preventDefault();
+
             const formData = new FormData(this);
+            const trainBtn = document.getElementById('trainBtn');
+            const logOutput = document.getElementById('logOutput');
+            const statusText = document.getElementById('trainingStatusText');
+            const timerDisplay = document.getElementById('trainingTimer');
+            const progressBarLine = document.getElementById('progressBarLine');
 
-            // 立即从表单获取视频路径并播放
-            const refVideoPath = formData.get('ref_video');
-            const videoEl = document.getElementById('trainVideo');
+            // 状态重置
+            trainBtn.disabled = true;
+            trainBtn.textContent = '⏳ 正在训练...';
+            logOutput.textContent = '正在启动训练任务...\n';
+            progressBarLine.style.display = 'none';
+            progressBarLine.textContent = '';
+            currentLogIndex = 0;
 
-            if (refVideoPath) {
-                // 立即设置视频源并播放
-                const newSrc = "/" + refVideoPath.replace("\\", "/") + '?t=' + new Date().getTime();
-                videoEl.src = newSrc;
-                videoEl.load();
-                videoEl.play().catch(e => console.log('自动播放可能被阻止:', e));
+            statusText.textContent = '(启动中...)';
+            statusText.style.color = '#fbbf24'; // Yellow
+
+            // 启动计时器
+            const startTime = Date.now();
+            timerDisplay.textContent = '00:00:00';
+            if (trainingTimerInterval) clearInterval(trainingTimerInterval);
+            trainingTimerInterval = setInterval(() => {
+                const diff = Date.now() - startTime;
+                const totalSeconds = Math.floor(diff / 1000);
+                const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+                const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+                const s = String(totalSeconds % 60).padStart(2, '0');
+                timerDisplay.textContent = `${h}:${m}:${s}`;
+            }, 1000);
+
+            try {
+                // 发送训练请求
+                const res = await fetch('/model_training', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.status === 'started' && data.task_id) {
+                    // 异步模式：启动轮询
+                    currentTaskId = data.task_id;
+                    statusText.textContent = '(正在训练...)';
+                    statusText.style.color = '#22d3ee'; // Cyan
+                    logOutput.textContent = '训练任务已启动，正在加载日志...\n';
+
+                    startPolling(currentTaskId, logOutput, statusText, progressBarLine, trainBtn);
+                } else if (data.status === 'success' || data.sync_result) {
+                    // 同步模式：直接完成
+                    onTrainingComplete(true, data.message || '训练完成', logOutput, statusText, trainBtn);
+                } else {
+                    // 失败
+                    onTrainingComplete(false, data.message || '训练失败', logOutput, statusText, trainBtn);
+                }
+            } catch (err) {
+                onTrainingComplete(false, `请求错误: ${err}`, logOutput, statusText, trainBtn);
+                console.error('训练请求失败:', err);
+            }
+        });
+
+        // ============ 轮询训练状态 ============
+        function startPolling(taskId, logOutput, statusText, progressBarLine, trainBtn) {
+            if (trainingPollingInterval) clearInterval(trainingPollingInterval);
+
+            trainingPollingInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/training/status/${taskId}?since=${currentLogIndex}`);
+                    const data = await res.json();
+
+                    if (data.status === 'not_found') {
+                        stopPolling();
+                        onTrainingComplete(false, '任务不存在', logOutput, statusText, trainBtn);
+                        return;
+                    }
+
+                    // 追加新日志
+                    if (data.logs && data.logs.length > 0) {
+                        data.logs.forEach(line => {
+                            logOutput.textContent += line + '\n';
+                        });
+                        currentLogIndex = data.log_index;
+                        // 自动滚动到底部
+                        logOutput.scrollTop = logOutput.scrollHeight;
+                    }
+
+                    // 更新 tqdm 进度条
+                    if (data.progress) {
+                        progressBarLine.textContent = data.progress;
+                        progressBarLine.style.display = 'block';
+                    } else {
+                        progressBarLine.style.display = 'none';
+                    }
+
+                    // 检查完成状态
+                    if (data.status === 'completed') {
+                        stopPolling();
+                        onTrainingComplete(true, '训练完成', logOutput, statusText, trainBtn);
+                        loadModels(); // 刷新模型列表
+                    } else if (data.status === 'failed') {
+                        stopPolling();
+                        onTrainingComplete(false, data.error || '训练失败', logOutput, statusText, trainBtn);
+                    }
+                } catch (err) {
+                    console.error('轮询失败:', err);
+                }
+            }, 1000); // 每秒轮询
+        }
+
+        function stopPolling() {
+            if (trainingPollingInterval) {
+                clearInterval(trainingPollingInterval);
+                trainingPollingInterval = null;
+            }
+            if (trainingTimerInterval) {
+                clearInterval(trainingTimerInterval);
+                trainingTimerInterval = null;
+            }
+        }
+
+        function onTrainingComplete(success, message, logOutput, statusText, trainBtn) {
+            stopPolling();
+
+            if (success) {
+                statusText.textContent = '(训练完成)';
+                statusText.style.color = '#4ade80'; // Green
+                logOutput.textContent += `\n✅ ${message}\n`;
+            } else {
+                statusText.textContent = '(训练失败)';
+                statusText.style.color = '#ef4444'; // Red
+                logOutput.textContent += `\n❌ ${message}\n`;
             }
 
-            fetch('/model_training', {
-                method: 'POST',
-                body: formData
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        alert('训练完成！');
-                    }
-                })
-                .catch(err => console.error('错误:', err));
-        });
+            trainBtn.disabled = false;
+            trainBtn.textContent = '🚀 开始训练';
+
+            // 隐藏进度条
+            const progressBarLine = document.getElementById('progressBarLine');
+            progressBarLine.style.display = 'none';
+        }
     </script>
+    <script defer src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
 </body>
 
 </html>
