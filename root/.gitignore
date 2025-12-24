@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+SyncTalk/
+
+GPT-SoVITS/
+
+models_zh/
+
+temp_rvc_text.txt
+conversation_log.txt
+latest_user_aud_mono.wav
+latest_user_aud_mono.mp3
+chat_history.json
+test.txt
+io/history
+io/temp
+io/output
+.env
+
+CosyVoice/*
+!CosyVoice/run.py
+
+# ignore everything under data
+GeneFace/data/**
+
+# but allow directories
+!GeneFace/data/**/
+
+# keep placeholder files
+!GeneFace/data/**/.gitkeep
+
+GeneFace/checkpoints/
+
+
+static/videos/
+
+
+GeneFace/data_gen/utils/process_audio/hubert-large-ls960-ft/

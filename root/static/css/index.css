@@ -1,0 +1,418 @@
+@import url('/static/fonts/fonts-orbitron.css');
+@import url('/static/fonts/fonts-Noto+Sans+SC.css');
+
+:root{
+    --bg-dark-1: #0a0a0a;
+    --bg-dark-2: #1b1b1b;
+    --accent-a: #00e5ff;
+    --accent-b: #0072ff;
+    --glass: rgba(0,0,0,0.45);
+    --muted: rgba(255,255,255,0.42);
+    --shadow: rgba(0,200,255,0.18);
+    --radius: 20px;
+}
+
+@font-face {
+    font-family: 'CustomUI';
+    src: url('/static/fonts/正文字体.ttf') format('truetype');
+    font-display: swap;
+}
+
+/* 基础布局 — 不再用渐变遮罩，以展示完整背景图 */
+body.main-bg{
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'CustomUI', "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: #fff;
+    background: none; /* 移除深色渐变，允许背景图完全可见 */
+    /* 允许横向滚动以查看超出视口的宽度（标题过长时可左右滑动） */
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 背景图：放在伪元素并置于最底层，opacity 保持 1 显示完整图片 */
+body.main-bg::before{
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url('/static/images/background1.jpeg');
+    background-size: cover;
+    background-position: center;
+    opacity: 1; /* 显示完整背景 */
+    filter: none; /* 不再模糊/变亮 */
+    pointer-events: none;
+    z-index: -1; /* 放到最底层，确保页面元素在上面 */
+}
+
+/* 替换：原来的 .container::before（使用 border.png）改为四角高亮与半透明底 */
+.container::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    pointer-events: none;
+    z-index: 0;
+    /* clip-path 用于在四角保留线条，中间镂空 */
+    clip-path: polygon(
+        0 20px, 0 0, 20px 0,
+        100% 0, 100% 20px,
+        100% calc(100% - 20px), 100% 100%, calc(100% - 20px) 100%,
+        20px 100%, 0 100%, 0 calc(100% - 20px)
+    );
+}
+
+/* 替换：卡片容器（.container）优化，保持内容在上层可交互 */
+.container{
+    position: relative;
+    z-index: 2; /* 内容可点击 */
+    /* 宽度改为根据内容自适应，最小保持原先的约束，允许超过视口（配合 body 横向滚动） */
+    display: inline-block;
+    width: -moz-fit-content;
+    width: fit-content;
+    min-width: min(90%, 720px);
+    max-width: none; /* 不再强制限制，确保标题能完整显示 */
+    padding: clamp(20px, 4vw, 40px);
+    text-align: center;
+    background: rgba(0, 20, 40, 0.6); /* 深色半透明底，提升可读性 */
+    border: 1px solid rgba(0, 255, 255, 0.18); /* 极细的亮青边线 */
+    border-radius: var(--radius);
+    box-shadow: 0 0 18px rgba(0, 255, 255, 0.12), 0 8px 30px rgba(0,0,0,0.45);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 1s ease both;
+}
+
+/* 标题：不换行、纯 CSS 自适应，必要时配合下面的可选 JS 做精确缩放 */
+h1{
+    margin: 0 auto 24px;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 12px;               /* 两侧留白，避免紧贴边缘 */
+    white-space: nowrap;           /* 不换行 */
+    overflow: hidden;              /* 超出裁剪 */
+    text-overflow: clip;
+    font-size: clamp(1.2rem, 4.5vw, 3.75rem); /* 缩小到原来的75%（原为 clamp(1.6rem,6vw,5rem)） */
+    line-height: 1;                /* 紧凑行高（单行显示） */
+    letter-spacing: 2px;
+    color: var(--accent-a);
+    text-shadow: 0 0 18px rgba(0,229,255,0.6);
+    animation: glowText 3s infinite alternate;
+    font-family: 'Orbitron', 'CustomUI', "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+/* 按钮组 */
+.button-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+}
+
+.button-container button {
+    /* 应用 holo 风格为主样式（保留原先可读性与排版） */
+    background: rgba(0, 255, 255, 0.1); /* 极淡的青色背景 */
+    border: 1px solid rgba(0, 255, 255, 0.5); /* 半透明边框 */
+    color: #00ffff; /* 荧光青色文字 */
+    backdrop-filter: blur(5px); /* 磨砂玻璃效果 */
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.2), inset 0 0 10px rgba(0, 255, 255, 0.1);
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 2.1rem; /* 保留放大字体 */
+    font-weight: bold;
+    padding: 16px 0;
+    /* 保留原先的视觉细节 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.6em;
+    text-align: center;
+    line-height: 1.4;
+    font-family: 'Noto Sans SC', 'CustomUI', "Microsoft YaHei", Arial, sans-serif;
+    /* 保持可点击时的轻微发光 */
+    box-shadow: 0 0 10px rgba(0, 255, 255, 0.2), inset 0 0 10px rgba(0, 255, 255, 0.1);
+}
+
+/* 悬停与按下的 holo 效果（来自你的定义） */
+.button-container button:hover {
+    background: rgba(0, 255, 255, 0.3); /* 悬停变亮 */
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.6), inset 0 0 20px rgba(0, 255, 255, 0.4);
+    text-shadow: 0 0 8px #fff;
+    transform: scale(1.05);
+    cursor: pointer;
+}
+
+.button-container button:active {
+    transform: scale(0.98);
+    opacity: 0.95;
+}
+
+/* 底部标识 */
+.footer{
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: .92rem;
+    color: var(--muted);
+    z-index: 1;
+}
+
+/* 漂浮装饰（参考 style.css） */
+.floating-elements{
+    position: fixed;   /* 改为 fixed，使其覆盖整个视口 */
+    inset: 0;
+    pointer-events: none; /* 确保点击穿透 */
+    z-index: 0;        /* 放在背景之上（body::before 为 -1），container 为 1 */
+}
+
+.leaf{
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    background-image: url('/static/images/leaf.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    opacity: .45;
+    animation: float linear infinite;
+    pointer-events: none; /* 关键：不拦截点击 */
+    z-index: 0;        /* 可改为 2 若想置于 container 之上 */
+}
+
+/* 示例位置，可用 JS 动态生成更多随机位置 */
+.leaf:nth-child(1){ left: 8%; top: 10%; animation-duration: 6s; animation-delay: 0s; }
+.leaf:nth-child(2){ left: 28%; top: 65%; animation-duration: 14s; animation-delay: 1s; }
+.leaf:nth-child(3){ left: 52%; top: 4%; animation-duration: 10s; animation-delay: .6s; }
+.leaf:nth-child(4){ left: 72%; top: 82%; animation-duration: 16s; animation-delay: .2s; }
+.leaf:nth-child(5){ left: 92%; top: 12%; animation-duration: 11s; animation-delay: .9s; }
+
+@keyframes float{
+    0%{ transform: translateY(0) translateX(0); opacity: .25; }
+    50%{ transform: translateY(45vh) translateX(-8vw); opacity: .72; }
+    100%{ transform: translateY(100vh) translateX(8vw); opacity: .25; }
+}
+
+@keyframes glowText{
+    from{ text-shadow: 0 0 10px var(--accent-a); }
+    to{ text-shadow: 0 0 25px #00ffff, 0 0 50px #00ffff; }
+}
+
+@keyframes fadeIn{
+    from{ opacity: 0; transform: translateY(16px); }
+    to{ opacity: 1; transform: none; }
+}
+
+/* 响应式：大屏横向按钮 */
+@media (min-width: 900px){
+    .button-container{ flex-direction: row; gap: 18px; }
+    .button-container button{ width: auto; min-width: 240px; }
+}
+
+/* 响应式：保持按钮竖直排列（大屏也不改为横向） */
+@media (min-width: 900px){
+    .button-container{
+        flex-direction: column;
+        gap: 18px;
+        align-items: center;
+    }
+    .button-container button{
+        width: 100%;
+        max-width: 480px; /* 如需更窄可调整 */
+    }
+}
+
+/* help-button 样式已移除 —— 迁移到 instruction.css 中管理 */
+
+/* 移动端适配，参考 instruction.css 的规则 (help-button 已移除) */
+/* 原 .help-button 的移动端规则已迁移，不再保留在此处 */
+ 
+/* ===== 美化的 modal 界面 ===== */
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6,10,20,0.55); /* 更深的遮罩色 */
+    z-index: 1500;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: opacity 220ms ease, backdrop-filter 220ms ease;
+    opacity: 0;
+    pointer-events: none;
+    backdrop-filter: blur(3px) saturate(1.05);
+}
+
+.modal-backdrop.show {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 中心卡片 */
+.modal-content {
+    background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    color: #0b1220;
+    width: min(860px, calc(100% - 48px));
+    max-width: 860px;
+    max-height: 82vh;
+    overflow: hidden;
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(3,10,30,0.55), 0 6px 18px rgba(0,0,0,0.18);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(8px) scale(0.985);
+    transition: transform 220ms cubic-bezier(.2,.9,.2,1), opacity 220ms ease;
+    opacity: 0;
+}
+
+/* 出场动画，配合 .modal-backdrop.show 使用 JS 添加 class.show 到 modal-content */
+.modal-backdrop.show .modal-content{
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+/* 标题栏（带渐变）*/
+.modal-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: linear-gradient(90deg, rgba(0,198,255,0.12), rgba(0,114,255,0.08));
+    border-bottom: 1px solid rgba(6,10,20,0.04);
+    backdrop-filter: blur(4px);
+}
+
+/* ===== 将 modal 中的文字字体放大一倍 ===== */
+/* 标题 */
+.modal-title {
+    margin: 0;
+    /* 原 1.05rem -> 放大一倍 */
+    font-size: 2.1rem;
+    color: #00263b;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+/* 主体文本 */
+.modal-body {
+    padding: 18px 20px;
+    overflow: auto;
+    /* 原 0.95rem -> 放大一倍 */
+    font-size: 1.9rem;
+    /* 适当放大行高以保持可读性 */
+    line-height: 1.6;
+    color: #0e2433;
+    background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,252,255,0.99));
+    -webkit-overflow-scrolling: touch;
+
+    /* 保留换行 */
+    white-space: pre-wrap !important;
+    word-break: break-word;
+    display: block;
+    margin: 0;
+    font-family: 'CustomUI', "Microsoft YaHei", Arial, sans-serif;
+}
+
+/* 关闭按钮：圆形、高对比、有 hover 效果 */
+.modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    padding: 0;
+    border: none;
+    background: rgba(255,255,255,0.98);
+    color: #0c1724;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(2,12,30,0.12);
+    transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    /* 原 16px -> 放大一倍 */
+    font-size: 32px;
+    line-height: 1;
+}
+
+/* 将 modal 底部操作栏移动到卡片右下角，并美化按钮 */
+.modal-content {
+    /* 确保为绝对定位的底部按钮留出空间，避免遮挡内容 */
+    padding-bottom: 84px; /* 根据按钮高度微调 */
+}
+
+/* 右下角固定在 modal 卡片内 */
+.modal-actions{
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: flex-end;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+}
+
+/* 美化主按钮：渐变、圆角、阴影与交互效果 */
+.modal-actions .btn.primary{
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #fff;
+    background: linear-gradient(90deg,#00c6ff 0%,#0072ff 100%);
+    box-shadow: 0 10px 30px rgba(0,114,255,0.18);
+    transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 悬停与按下状态 */
+.modal-actions .btn.primary:hover{
+    transform: translateY(-3px);
+    box-shadow: 0 14px 36px rgba(0,114,255,0.22);
+}
+.modal-actions .btn.primary:active{
+    transform: translateY(0);
+    opacity: 0.95;
+}
+
+/* 小屏幕（手机）时将按钮横向撑满底部，避免遮挡阅读 */
+@media (max-width: 520px){
+    .modal-content { padding-bottom: 96px; }
+    .modal-actions{
+        left: 18px;
+        right: 18px;
+        bottom: 14px;
+        justify-content: center;
+    }
+    .modal-actions .btn.primary{
+        width: 100%;
+        justify-content: center;
+        font-size: 1rem;
+        padding: 12px 14px;
+    }
+}
+/* ===== end modal 美化 ===== */
+
+/* 去掉 pre 的默认外边距，消除标题与内容之间空行 */
+pre.modal-body {
+    margin: 0;
+}
+
+/* 如果还需要针对所有 pre 生效，可取消注释下面一行：
+pre { margin: 0; }
+*/

@@ -1,0 +1,567 @@
+/* GeneFace++ 专用样式 */
+        .geneface-options { display: none; }
+        .geneface-options.active { display: block; }
+        .audio-source-group {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+        /* 新增：文本生成音频的高亮样式 */
+        .text-gen-group {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(79, 195, 247, 0.1); /* 淡蓝色背景 */
+            border: 1px solid rgba(79, 195, 247, 0.3);
+            border-radius: 8px;
+        }
+        .upload-status { font-size: 12px; margin-top: 5px; }
+        .upload-status.success { color: #81c784; }
+        .upload-status.error { color: #e57373; }
+        .model-info { font-size: 12px; color: #888; margin-top: 5px; }
+        .refresh-btn { padding: 5px 10px; margin-left: 10px; cursor: pointer; }
+        .generating-status {
+            padding: 15px; background: #1a1a2e; border-radius: 8px; margin-top: 15px; display: none;
+        }
+        .generating-status.active { display: block; }
+        .generating-status .spinner {
+            display: inline-block; width: 20px; height: 20px; border: 2px solid #4fc3f7;
+            border-top-color: transparent; border-radius: 50%;
+            animation: spin 1s linear infinite; margin-right: 10px; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        body, html {
+            height: auto !important;
+            overflow-y: auto !important;
+        }
+
+        .page-container {
+            height: auto !important;
+            min-height: 100vh;
+            padding-bottom: 100px; /* 底部多留点空间 */
+        }
+
+        .video-page-container {
+            height: auto !important;
+            align-items: flex-start; /* 防止子元素强制等高 */
+        }
+
+        .form-section {
+            /* 移除可能存在的固定高度限制 */
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+/* 1. 标签行布局：两端对齐，底部留出间距 */
+.form-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px; /* 标签和下拉框之间的距离 */
+}
+
+/* 2. 修正 Label 的默认边距 */
+.form-label-row label {
+    margin-bottom: 0; /* 移除 label 自身的底部边距，由 row 控制 */
+    color: #00e5ff;   /* 确保标题颜色醒目 (可选) */
+    font-weight: 500;
+}
+
+/* 3. 刷新按钮样式 (赛博朋克风格) */
+.refresh-btn {
+    background: transparent;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: #00e5ff;
+    padding: 2px 10px;     /* 小巧精致的内边距 */
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;              /* 图标和文字间距 */
+    font-family: inherit;
+}
+
+.refresh-btn:hover {
+    background: rgba(0, 229, 255, 0.15);
+    border-color: #00e5ff;
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
+    text-shadow: 0 0 4px rgba(0, 229, 255, 0.6);
+}
+
+.refresh-btn .icon {
+    font-size: 14px; /* 图标稍微大一点 */
+    display: inline-block;
+}
+
+/* 点击时的微动效 */
+.refresh-btn:active {
+    transform: scale(0.95);
+}
+/* --- 文件选择器样式 --- */
+.file-input-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+/* 隐藏原生的 input */
+.hidden-input {
+    display: none;
+}
+
+/* 自定义文件选择按钮 */
+.custom-file-btn {
+    display: inline-block;
+    padding: 6px 16px;
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px dashed #00e5ff;
+    border-radius: 4px;
+    color: #00e5ff;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.3s;
+    white-space: nowrap;
+}
+
+.custom-file-btn:hover {
+    background: rgba(0, 229, 255, 0.2);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+}
+
+/* 文件名显示文字 */
+.file-name-text {
+    font-size: 12px;
+    color: #8899a6;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 180px; /* 防止文件名太长撑破布局 */
+}
+
+/* --- 输入框美化 (如果没有现有样式) --- */
+.styled-input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #33334d;
+    border-radius: 4px;
+    padding: 8px 12px;
+    color: #fff;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border-color 0.3s;
+}
+.styled-input:focus {
+    border-color: #00e5ff;
+}
+
+/* --- 上传确认按钮 --- */
+.upload-action-btn {
+    width: 100%; /* 让按钮填满宽度，更有气势 */
+    padding: 10px;
+    background: linear-gradient(90deg, #00c6ff, #0072ff); /* 渐变蓝 */
+    border: none;
+    border-radius: 4px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: transform 0.2s, box-shadow 0.2s;
+    margin-top: 5px;
+}
+
+.upload-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 114, 255, 0.4);
+}
+
+.upload-action-btn:active {
+    transform: translateY(0);
+}
+/* ==========================================================================
+   0. 全局重置 (新增：防止 Padding 撑大布局)
+   ========================================================================== */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    /*height: 100vh; !* 强制高度为视口高度 *!*/
+    /*overflow: hidden; !* 隐藏所有溢出内容，禁止滚动 *!*/
+    /*position: fixed; !* 锁死位置 *!*/
+    width: 100%;
+}
+
+/* ==========================================================================
+   1. 核心变量配置 - 赛博朋克调色盘
+   ========================================================================== */
+:root {
+    --neon-cyan: #00ffff;
+    --neon-blue: #0077ff;
+    --warning-red: #ff3333;
+    --deep-bg: #000810;
+
+    /* 玻璃背景调亮 */
+    --glass-bg: rgba(0, 25, 45, 0.55);
+
+    /* 边框更亮 */
+    --glass-border: rgba(0, 255, 255, 0.3);
+
+    --input-bg: rgba(0, 0, 0, 0.3);
+    --input-border: rgba(0, 255, 255, 0.2);
+
+    --text-main: #e0f7fa;
+    --text-dim: rgba(224, 247, 250, 0.6);
+}
+
+/* ==========================================================================
+   2. 全局设置 & 隐藏滚动条 (核心修复)
+   ========================================================================== */
+/* 针对 Webkit 浏览器 (Chrome, Edge, Safari) 隐藏滚动条 */
+::-webkit-scrollbar {
+    width: 0px;
+    background: transparent;
+}
+
+html {
+    /* 针对 Firefox 隐藏滚动条 */
+    scrollbar-width: none;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Source Han Sans CN', 'Microsoft YaHei', sans-serif;
+    background-color: var(--deep-bg);
+    color: var(--text-main);
+
+    /* 确保占满屏幕 */
+    width: 100%;
+    height: 100vh;
+
+    /* 允许垂直滚动但隐藏条，禁止横向滚动 */
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    /* 针对 Firefox 隐藏滚动条 (修复点：body 也要加这个) */
+    scrollbar-width: none;
+    -ms-overflow-style: none; /* IE/Edge 旧版 */
+}
+
+body.subpage-bg {
+    /* 多层背景叠加 */
+    background-image:
+        linear-gradient(to top, #000000 0%, #000000 50px, transparent 200px),
+        radial-gradient(circle at center, transparent 10%, rgba(0,0,0,0.6) 90%),
+        url('../images/tech-grid-bg1.jpg');
+
+    background-size: cover;
+    background-position: center bottom;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+/* ==========================================================================
+   3. 顶部导航与标题
+   ========================================================================== */
+.back-btn, .vg-help-button {
+    position: absolute;
+    top: 30px;
+    z-index: 100;
+    padding: 8px 24px;
+    font-size: 14px;
+    background: rgba(0, 10, 20, 0.6);
+    border: 1px solid var(--glass-border);
+    color: var(--neon-cyan);
+    border-radius: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+}
+
+.back-btn { left: 40px; }
+
+.back-btn:hover, .vg-help-button:hover {
+    background: var(--neon-cyan);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+    border-color: var(--neon-cyan);
+}
+
+h2 {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    color: var(--neon-cyan);
+    font-size: 3rem;
+    font-weight: 700;
+
+    /* 优化：稍微减小上下边距，防止内容把页面撑得太长 */
+    margin: 30px 0 50px 0;
+
+    text-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+    letter-spacing: 4px;
+}
+
+h2::after {
+    content: 'VIDEO GENERATION // GENEFACE++';
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 6px;
+    margin-top: 10px;
+    font-weight: 400;
+}
+
+/* ==========================================================================
+   4. 布局容器
+   ========================================================================== */
+.page-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-bottom: 60px; /* 稍微减小底部留白 */
+}
+
+.video-page-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 100px;
+    flex-wrap: wrap;
+    position: relative;
+    align-items: flex-start; 
+    padding: 0 20px;
+}
+
+/* ==========================================================================
+   5. 左侧：视频预览区 (HUD Viewfinder)
+   ========================================================================== */
+.video-display {
+    position: relative;
+    padding: 10px;
+    background: rgba(0, 10, 20, 0.3);
+    border: 1px solid rgba(0, 255, 255, 0.1); 
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    width: fit-content;
+}
+
+.video-display::before {
+    content: '● REC';
+    position: absolute;
+    top: -30px; left: 0;
+    color: var(--warning-red);
+    font-size: 12px;
+    font-family: 'Orbitron', monospace;
+    letter-spacing: 2px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    animation: textFlicker 3s infinite;
+}
+
+.video-display::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 25px; height: 25px;
+    border-bottom: 3px solid var(--neon-cyan);
+    border-right: 3px solid var(--neon-cyan);
+    box-shadow: 2px 2px 10px var(--neon-cyan);
+    z-index: 2;
+}
+
+#previewVideo, #trainVideo {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #000;
+}
+
+/* ==========================================================================
+   6. 右侧：参数表单区 (Control Panel)
+   ========================================================================== */
+.form-section {
+    flex: 1;
+    min-width: 380px;
+    max-width: 520px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 40px;
+    border-radius: 6px;
+    border: 1px solid var(--glass-border);
+    position: relative;
+    
+    box-shadow: 
+        0 0 0 1px rgba(0, 255, 255, 0.1),
+        0 0 50px rgba(0, 0, 0, 0.5);
+}
+
+/* --- 连接特效 --- */
+.form-section::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px; height: 50px;
+    background: var(--neon-cyan);
+    box-shadow: -2px 0 10px var(--neon-cyan);
+    border-radius: 2px;
+    z-index: 10;
+}
+
+.form-section::after {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 100px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(0,255,255,0), var(--neon-cyan));
+    opacity: 0.5;
+    z-index: 0;
+}
+
+.form-beam-particle {
+    position: absolute;
+    left: -100px; top: 50%;
+    width: 4px; height: 4px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 5px #fff;
+    animation: beamFlow 2s infinite ease-in-out;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   7. 表单控件样式
+   ========================================================================== */
+.form-group { margin-bottom: 24px; }
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--neon-cyan);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+input[type="text"], 
+input[type="number"],
+select, 
+textarea {
+    width: 100%;
+    padding: 12px 16px;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: #fff;
+    font-family: 'Source Han Sans CN', sans-serif;
+    font-size: 14px;
+    border-radius: 2px;
+    box-sizing: border-box;
+    transition: all 0.3s;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--neon-cyan);
+    background-color: rgba(0, 255, 255, 0.05);
+    box-shadow: 
+        0 0 10px rgba(0, 255, 255, 0.2),
+        inset 0 0 10px rgba(0, 255, 255, 0.05);
+}
+
+textarea { 
+    height: 100px; 
+    resize: none; 
+    font-family: monospace; 
+}
+
+select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300ffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 14px;
+}
+select option { background-color: #001020; color: #fff; }
+
+/* ==========================================================================
+   8. 生成按钮 (Cyberpunk Style)
+   ========================================================================== */
+.generate-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    font-family: 'Source Han Sans CN', sans-serif;
+    letter-spacing: 2px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue));
+    clip-path: polygon(
+        15px 0, 100% 0, 
+        100% calc(100% - 15px), calc(100% - 15px) 100%, 
+        0 100%, 0 15px
+    );
+    transition: all 0.3s ease;
+    text-shadow: 0 0 2px rgba(255,255,255,0.4);
+}
+
+.generate-btn:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+    transform: translateY(-2px);
+}
+
+.generate-btn:active {
+    transform: translateY(1px);
+}
+
+/* ==========================================================================
+   9. 动画定义
+   ========================================================================== */
+@keyframes textFlicker {
+    0%, 100% { opacity: 1; text-shadow: 0 0 5px var(--warning-red); }
+    50% { opacity: 0.5; text-shadow: none; }
+}
+
+@keyframes beamFlow {
+    0% { left: -100px; opacity: 0; }
+    50% { opacity: 1; }
+    100% { left: 0; opacity: 0; }
+}
+
+/* ==========================================================================
+   10. 移动端适配
+   ========================================================================== */
+@media (max-width: 900px) {
+    .video-page-container {
+        flex-direction: column;
+        gap: 40px;
+    }
+    
+    .form-section::before, 
+    .form-section::after,
+    .form-beam-particle {
+        display: none;
+    }
+    
+    .video-display, .form-section {
+        width: 100%;
+        max-width: 100%;
+    }
+}
