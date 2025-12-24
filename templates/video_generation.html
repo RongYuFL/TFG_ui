@@ -696,19 +696,19 @@
                 <div class="info-grid">
                     <div class="info-item">
                         <div class="info-label">视频状态</div>
-                        <div class="info-value" id="videoStatus">就绪</div>
+                        <div class="info-value" id="videoStatus">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">分辨率</div>
-                        <div class="info-value" id="videoResolution">1920×1080</div>
+                        <div class="info-value" id="videoResolution">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">时长</div>
-                        <div class="info-value" id="videoDuration">00:00</div>
+                        <div class="info-value" id="videoDuration">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">文件大小</div>
-                        <div class="info-value" id="videoSize">-- MB</div>
+                        <div class="info-value" id="videoSize">--</div>
                     </div>
                 </div>
             </div>
@@ -797,22 +797,6 @@
                         </select>
                     </div>
 
-                    <div class="form-group">
-                        <label>
-                            <span>📝</span>
-                            生成文本
-                        </label>
-                        <textarea name="target_text"
-                                  placeholder="输入要生成的视频内容描述，留空则使用音频内容"
-                                  id="targetText"></textarea>
-                        <div style="display: flex; justify-content: space-between; margin-top: 5px;">
-                            <small style="color: var(--text-secondary);">
-                                支持中英文描述，建议详细描述
-                            </small>
-                            <small id="textCount">0/500</small>
-                        </div>
-                    </div>
-
                     <!-- 高级设置 -->
                     <div class="advanced-settings">
                         <div class="settings-header">
@@ -828,33 +812,13 @@
 
                         <div class="settings-content" id="advancedSettings" style="display: none;">
                             <div class="setting-item">
-                                <label>视频质量</label>
-                                <select name="quality">
-                                    <option value="standard">标准 (1080p)</option>
-                                    <option value="high">高清 (2K)</option>
-                                    <option value="ultra">超清 (4K)</option>
-                                </select>
-                            </div>
-                            <div class="setting-item">
-                                <label>帧率设置</label>
-                                <select name="fps">
-                                    <option value="24">24 FPS</option>
-                                    <option value="30" selected>30 FPS</option>
-                                    <option value="60">60 FPS</option>
-                                </select>
-                            </div>
-                            <div class="setting-item">
-                                <label>生成时长</label>
-                                <input type="number" name="duration" min="1" max="300" value="10">
-                                <small style="color: var(--text-secondary);">单位：秒</small>
-                            </div>
-                            <div class="setting-item">
-                                <label>输出格式</label>
-                                <select name="format">
-                                    <option value="mp4">MP4</option>
-                                    <option value="mov">MOV</option>
-                                    <option value="avi">AVI</option>
-                                </select>
+                                <label style="display: flex; align-items: center; gap: 10px;">
+                                    <input type="checkbox" name="generate_metrics" id="enableMetrics">
+                                    生成评估指标
+                                </label>
+                                <small style="color: var(--text-secondary);">
+                                    勾选后，在视频生成完成后同时输出评估指标
+                                </small>
                             </div>
                         </div>
                     </div>
@@ -891,13 +855,16 @@
             const audioPreview = document.getElementById('audioPreview');
             const audioFileName = document.getElementById('audioFileName');
             const refAudioInput = document.getElementById('refAudioInput');
-            const targetText = document.getElementById('targetText');
-            const textCount = document.getElementById('textCount');
             const advancedToggle = document.getElementById('advancedToggle');
             const advancedSettings = document.getElementById('advancedSettings');
+            const enableMetrics = document.getElementById('enableMetrics');
             const notification = document.getElementById('notification');
             const logConsole = document.getElementById('logConsole');
             const clearLogBtn = document.getElementById('clearLogBtn');
+            const videoStatus = document.getElementById('videoStatus');
+            const videoResolution = document.getElementById('videoResolution');
+            const videoDuration = document.getElementById('videoDuration');
+            const videoSize = document.getElementById('videoSize');
 
             // 音频文件上传处理
             let uploadedAudioFile = null;
@@ -979,17 +946,6 @@
                 };
             }
 
-            // 文本计数
-            targetText.addEventListener('input', function() {
-                const count = this.value.length;
-                textCount.textContent = `${count}/500`;
-                if (count > 500) {
-                    textCount.style.color = 'var(--accent-red)';
-                } else {
-                    textCount.style.color = 'var(--text-secondary)';
-                }
-            });
-
             // 高级设置切换
             advancedToggle.addEventListener('change', function() {
                 advancedSettings.style.display = this.checked ? 'grid' : 'none';
@@ -1021,33 +977,48 @@
 
             clearLogBtn.addEventListener('click', resetLog);
 
+            function resetVideoInfo() {
+                videoStatus.textContent = '--';
+                videoResolution.textContent = '--';
+                videoDuration.textContent = '--';
+                videoSize.textContent = '--';
+                downloadBtn.style.display = 'none';
+            }
+
+            resetVideoInfo();
+
             // 视频信息更新
             videoEl.addEventListener('loadedmetadata', function() {
+                videoStatus.textContent = '已加载';
                 // 分辨率
                 const resolution = `${this.videoWidth}×${this.videoHeight}`;
-                document.getElementById('videoResolution').textContent = resolution;
+                videoResolution.textContent = resolution;
 
                 // 时长
                 const duration = Math.floor(this.duration);
                 const mins = Math.floor(duration / 60);
                 const secs = duration % 60;
-                document.getElementById('videoDuration').textContent =
+                videoDuration.textContent =
                     `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
                 // 文件大小估算 (假设码率)
                 const estimatedSize = Math.round((this.videoWidth * this.videoHeight * 30 * duration) / (8 * 1024 * 1024));
-                document.getElementById('videoSize').textContent = `${estimatedSize} MB`;
+                videoSize.textContent = `${estimatedSize} MB`;
 
                 // 显示下载按钮
                 downloadBtn.style.display = 'inline-flex';
             });
 
             videoEl.addEventListener('waiting', () => {
-                document.getElementById('videoStatus').textContent = '缓冲中...';
+                videoStatus.textContent = '缓冲中...';
             });
 
             videoEl.addEventListener('playing', () => {
-                document.getElementById('videoStatus').textContent = '播放中';
+                videoStatus.textContent = '播放中';
+            });
+
+            videoEl.addEventListener('error', () => {
+                resetVideoInfo();
             });
 
             // 下载视频
@@ -1086,11 +1057,17 @@
                     return;
                 }
 
+                if (enableMetrics && enableMetrics.checked) {
+                    const confirmed = window.confirm('将同时生成视频评估指标，确认继续？');
+                    if (!confirmed) return;
+                }
+
                 // 禁用按钮并显示加载状态
                 generateButton.disabled = true;
                 generateButton.querySelector('span').textContent = '生成中...';
                 generateSpinner.style.display = 'block';
                 progressOverlay.classList.add('show');
+                resetVideoInfo();
                 resetLog();
                 appendLog('开始生成视频，正在启动 SyncTalk...');
 
@@ -1122,7 +1099,6 @@
                         setTimeout(resolve, 3000);
                     });
 
-                    document.getElementById('videoStatus').textContent = '已加载';
                     showNotification('✅ 视频生成成功！', 'success');
                 } catch (error) {
                     console.error('生成错误:', error);

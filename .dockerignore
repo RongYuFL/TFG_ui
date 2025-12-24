@@ -1,0 +1,31 @@
+# Ignore Python cache and local build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.o
+*.a
+
+# VCS
+.git
+.gitignore
+
+# Editor & OS
+.vscode/
+.DS_Store
+
+# Large runtime folders (will be mounted as volumes)
+SyncTalk/model/
+SyncTalk/data/
+static/videos/
+static/audios/
+static/logs/
+
+# Torch caches
+root/.cache/
+.cache/
+
+# Notebooks and tmp
+*.ipynb
+/tmp/

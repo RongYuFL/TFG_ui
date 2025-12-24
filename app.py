@@ -1,7 +1,9 @@
 from flask import Flask, render_template, request, jsonify, Response, stream_with_context
 from werkzeug.utils import secure_filename
+from pydub import AudioSegment
 import os
 import subprocess
+import tempfile
 from backend.video_generator import generate_video, stream_generate_video
 from backend.model_trainer import train_model
 from backend.chat_engine import chat_response, stream_chat_response
@@ -67,8 +69,8 @@ def _prepare_video_request(req):
     if not reference_video:
         reference_video = _default_reference_video(req.form.get('model_param'))
 
-    eval_raw = req.form.get('evaluate')
-    eval_flag = True if eval_raw is None else str(eval_raw).lower() not in {'false', '0', 'no', 'off'}
+    # 前端勾选“生成评估指标”时才评估；未勾选则不评估
+    eval_flag = bool(req.form.get('generate_metrics'))
 
     return {
         "model_name": req.form.get('model_name'),
@@ -156,7 +158,7 @@ def chat_system():
             "model_name": request.form.get('model_name'),
             "model_param": request.form.get('model_param'),
             "voice_clone": request.form.get('voice_clone'),
-            "api_choice": request.form.get('api_choice'),
+            "api_choice": request.form.get('api_choice') or 'zhipu',
             "reference_video": reference_video,
         }
 
@@ -176,16 +178,41 @@ def save_audio():
     if audio_file.filename == '':
         return jsonify({'status': 'error', 'message': '没有选择文件'})
     
-    # 确保目录存在
     os.makedirs('./static/audios', exist_ok=True)
-    
-    # 保存文件
-    audio_file.save('./static/audios/input.wav')
 
-    # Trigger backend chat processing after audio upload
-    chat_response({})
+    # 先暂存上传文件，再转换为 16k 单声道 PCM WAV，便于 Vosk 识别
+    fd, temp_path = tempfile.mkstemp(prefix='upload_', suffix='.tmp')
+    os.close(fd)
+    target_path = './static/audios/input.wav'
 
-    return jsonify({'status': 'success', 'message': '音频保存成功'})
+    try:
+        audio_file.save(temp_path)
+
+        try:
+            audio = AudioSegment.from_file(temp_path)
+
+            # 提升录音音量：将整体响度归一到约 -14 dBFS，便于 Vosk 识别
+            try:
+                target_dbfs = -14.0
+                change_db = target_dbfs - audio.dBFS
+                audio = audio.apply_gain(change_db)
+            except Exception:
+                # 若无法获取 dBFS（极短静音等），则跳过增益处理
+                pass
+        except Exception as exc:
+            return jsonify({'status': 'error', 'message': f'无法解析音频: {exc}'})
+
+        audio = audio.set_frame_rate(16000).set_channels(1).set_sample_width(2)
+        audio.export(target_path, format='wav')
+    except Exception as exc:
+        return jsonify({'status': 'error', 'message': f'保存或转换音频失败: {exc}'})
+    finally:
+        try:
+            os.remove(temp_path)
+        except OSError:
+            pass
+
+    return jsonify({'status': 'success', 'message': '音频保存成功', 'path': target_path})
 
 
 @app.route('/chat_system/stream', methods=['POST'])

@@ -725,15 +725,15 @@
                 <div class="video-info">
                     <div class="info-item">
                         <div class="info-label">视频状态</div>
-                        <div class="info-value" id="videoStatus">就绪</div>
+                        <div class="info-value" id="videoStatus">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">分辨率</div>
-                        <div class="info-value" id="videoResolution">1920×1080</div>
+                        <div class="info-value" id="videoResolution">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">时长</div>
-                        <div class="info-value" id="videoDuration">00:00</div>
+                        <div class="info-value" id="videoDuration">--</div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">生成时间</div>
@@ -815,6 +815,7 @@
                             AI服务API
                         </label>
                         <select name="api_choice" id="apiChoice">
+                            <option value="zhipu" selected>智谱AI（默认）</option>
                             <option value="openai">OpenAI GPT-4</option>
                             <option value="azure">Azure AI Speech</option>
                             <option value="local">本地模型服务</option>
@@ -833,27 +834,6 @@
                         <button type="button" class="api-key-toggle" id="toggleApiKey">👁️</button>
                     </div>
 
-                    <div class="form-group">
-                        <label>
-                            <span>🎯</span>
-                            对话设置
-                        </label>
-                        <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                            <label style="display: flex; align-items: center; gap: 5px;">
-                                <input type="checkbox" name="save_history" checked>
-                                保存对话历史
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 5px;">
-                                <input type="checkbox" name="real_time" checked>
-                                实时响应
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 5px;">
-                                <input type="checkbox" name="auto_play">
-                                自动播放视频
-                            </label>
-                        </div>
-                    </div>
-
                     <button type="submit" class="chat-button" id="startChatButton">
                         <div class="button-content">
                             <span>🎤 开始对话</span>
@@ -863,16 +843,6 @@
                 </form>
             </div>
 
-            <!-- 对话历史 -->
-            <div class="config-card" id="chatHistoryCard" style="display: none;">
-                <div class="section-header">
-                    <span class="section-icon">📝</span>
-                    <h2>对话历史</h2>
-                </div>
-                <div class="chat-history" id="chatHistory">
-                    <!-- 历史记录会动态添加 -->
-                </div>
-            </div>
         </div>
     </div>
 
@@ -898,11 +868,13 @@
             const apiKeyGroup = document.getElementById('apiKeyGroup');
             const apiKeyInput = document.getElementById('apiKeyInput');
             const toggleApiKey = document.getElementById('toggleApiKey');
-            const chatHistoryCard = document.getElementById('chatHistoryCard');
-            const chatHistory = document.getElementById('chatHistory');
             const notification = document.getElementById('notification');
             const logConsole = document.getElementById('logConsole');
             const clearLogBtn = document.getElementById('clearLogBtn');
+            const videoStatus = document.getElementById('videoStatus');
+            const videoResolution = document.getElementById('videoResolution');
+            const videoDuration = document.getElementById('videoDuration');
+            const videoGenTime = document.getElementById('videoGenTime');
 
             // 语音录制变量
             let mediaRecorder = null;
@@ -914,6 +886,8 @@
             let animationFrame = null;
             let audioContext = null;
             let analyser = null;
+            let audioSaved = false;
+            let uploadInProgress = false;
 
             // 初始化波形条
             function initWaveform() {
@@ -926,6 +900,18 @@
                     bar.style.animationDelay = `${i * 0.05}s`;
                     waveBars.appendChild(bar);
                 }
+            }
+
+            function ensureRecordingSupported() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showNotification('❌ 浏览器不支持麦克风访问', 'error');
+                    return false;
+                }
+                if (typeof MediaRecorder === 'undefined') {
+                    showNotification('❌ 浏览器不支持录音功能', 'error');
+                    return false;
+                }
+                return true;
             }
 
             // 格式化时间
@@ -989,6 +975,15 @@
 
             clearLogBtn.addEventListener('click', resetLog);
 
+            function resetVideoInfo() {
+                videoStatus.textContent = '--';
+                videoResolution.textContent = '--';
+                videoDuration.textContent = '--';
+                videoGenTime.textContent = '--:--';
+            }
+
+            resetVideoInfo();
+
             function updateModelFields(dirName) {
                 if (!dirName) {
                     modelPathInput.value = '';
@@ -1021,7 +1016,12 @@
 
             // 开始录音
             async function startRecording() {
+                if (!ensureRecordingSupported()) return;
                 try {
+                    audioSaved = false;
+                    uploadInProgress = false;
+                    statusMessage.textContent = '正在请求麦克风权限...';
+
                     // 请求麦克风权限
                     audioStream = await navigator.mediaDevices.getUserMedia({
                         audio: {
@@ -1055,6 +1055,7 @@
                         formData.append('audio', audioBlob, 'input.wav');
 
                         try {
+                            uploadInProgress = true;
                             const response = await fetch('/save_audio', {
                                 method: 'POST',
                                 body: formData
@@ -1064,6 +1065,7 @@
                             if (data.status === 'success') {
                                 showNotification('✅ 录音已保存成功', 'success');
                                 statusMessage.textContent = '录音已保存，可以开始对话';
+                                audioSaved = true;
                             } else {
                                 throw new Error(data.message || '保存失败');
                             }
@@ -1071,7 +1073,9 @@
                             console.error('保存录音错误:', error);
                             showNotification('❌ 保存录音失败', 'error');
                             statusMessage.textContent = '保存录音失败';
+                            audioSaved = false;
                         }
+                        uploadInProgress = false;
 
                         // 清理资源
                         if (audioStream) {
@@ -1146,16 +1150,30 @@
             // API选择变化
             apiChoice.addEventListener('change', function() {
                 const selectedApi = this.value;
-                if (selectedApi === 'openai' || selectedApi === 'azure' || selectedApi === 'custom') {
+                if (selectedApi === 'custom') {
                     apiKeyGroup.style.display = 'block';
                 } else {
                     apiKeyGroup.style.display = 'none';
                 }
             });
 
+            // 默认使用智谱AI，无需密钥输入
+            apiKeyGroup.style.display = 'none';
+
             // 表单提交
             chatForm.addEventListener('submit', async function(e) {
                 e.preventDefault();
+
+                if (uploadInProgress) {
+                    showNotification('⏳ 正在保存录音，请稍候', 'warning');
+                    return;
+                }
+
+                if (!audioSaved) {
+                    showNotification('⚠️ 请先录音并成功保存后再开始对话', 'warning');
+                    statusMessage.textContent = '请先录音，再点击开始对话';
+                    return;
+                }
 
                 // 禁用按钮并显示加载状态
                 startChatButton.disabled = true;
@@ -1163,6 +1181,7 @@
                 chatSpinner.style.display = 'block';
                 resetLog();
                 appendLog('开始生成视频，正在启动 SyncTalk...');
+                resetVideoInfo();
 
                 const formData = new FormData(this);
 
@@ -1187,20 +1206,10 @@
                         setTimeout(resolve, 3000);
                     });
 
-                    document.getElementById('videoStatus').textContent = '已加载';
+                    videoStatus.textContent = '已加载';
                     const now = new Date();
-                    document.getElementById('videoGenTime').textContent =
+                    videoGenTime.textContent =
                         `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-                    if (formData.get('auto_play')) {
-                        await videoEl.play();
-                    }
-
-                    if (formData.get('save_history')) {
-                        addChatHistory('用户', '语音输入', '刚刚');
-                        addChatHistory('AI', '视频响应', '刚刚');
-                        chatHistoryCard.style.display = 'block';
-                    }
 
                     showNotification('✅ 对话完成！视频已生成', 'success');
                 } catch (error) {
@@ -1262,19 +1271,6 @@
                 return finalVideoPath;
             }
 
-            // 添加对话历史
-            function addChatHistory(speaker, content, time) {
-                const item = document.createElement('div');
-                item.className = `history-item ${speaker === '用户' ? 'user' : 'ai'}`;
-                item.innerHTML = `
-                    <div class="history-time">${time}</div>
-                    <div class="history-content">
-                        <strong>${speaker}:</strong> ${content}
-                    </div>
-                `;
-                chatHistory.insertBefore(item, chatHistory.firstChild);
-            }
-
             // 视频事件监听
             videoEl.addEventListener('loadedmetadata', () => {
                 const resolution = `${videoEl.videoWidth}×${videoEl.videoHeight}`;
@@ -1282,17 +1278,20 @@
                 const mins = Math.floor(duration / 60);
                 const secs = duration % 60;
 
-                document.getElementById('videoResolution').textContent = resolution;
-                document.getElementById('videoDuration').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+                videoStatus.textContent = '已加载';
+                videoResolution.textContent = resolution;
+                videoDuration.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
             });
 
             videoEl.addEventListener('waiting', () => {
-                document.getElementById('videoStatus').textContent = '缓冲中...';
+                videoStatus.textContent = '缓冲中...';
             });
 
             videoEl.addEventListener('playing', () => {
-                document.getElementById('videoStatus').textContent = '播放中';
+                videoStatus.textContent = '播放中';
             });
+
+            videoEl.addEventListener('error', resetVideoInfo);
 
             // 初始化波形
             initWaveform();

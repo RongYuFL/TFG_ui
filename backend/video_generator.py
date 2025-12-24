@@ -107,7 +107,7 @@ def generate_video(data):
     for k, v in data.items():
         print(f"  {k}: {v}")
 
-    evaluate = data.get('evaluate', True)
+    evaluate = bool(data.get('evaluate'))
 
     if data.get('model_name') == "SyncTalk":
         try:
@@ -157,7 +157,7 @@ def generate_video(data):
 def stream_generate_video(data):
     """Stream stdout from run_synctalk.sh so the frontend can display logs."""
     try:
-        evaluate = data.get('evaluate', True)
+        evaluate = bool(data.get('evaluate'))
         model_param, ref_audio, gpu_choice = _validate_inputs(data)
         cmd = _build_cmd(model_param, ref_audio, gpu_choice)
 

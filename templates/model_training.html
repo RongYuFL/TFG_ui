@@ -476,21 +476,6 @@
                 </video>
             </div>
 
-            <div class="video-info">
-                <div class="info-item">
-                    <span class="info-label">视频状态：</span>
-                    <span class="info-value" id="videoStatus">就绪</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">分辨率：</span>
-                    <span class="info-value" id="videoResolution">1920×1080</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">时长：</span>
-                    <span class="info-value" id="videoDuration">00:00</span>
-                </div>
-            </div>
-
             <!-- 训练状态指示器 -->
             <div class="training-status" id="trainingStatus">
                 <div class="status-header">
@@ -521,12 +506,9 @@
                         模型选择
                         <span class="required">*</span>
                     </label>
-                    <select name="model_choice" required>
-                        <option value="">请选择模型</option>
-                        <option value="modelA">Model A - 基础对话模型</option>
-                        <option value="modelB">Model B - 高级视觉模型</option>
-                        <option value="SyncTalk">SyncTalk - 实时同步模型</option>
-                        <option value="custom">自定义模型</option>
+                    <input type="hidden" name="model_choice" value="SyncTalk">
+                    <select disabled>
+                        <option value="SyncTalk" selected>SyncTalk</option>
                     </select>
                 </div>
 
@@ -624,9 +606,6 @@
         document.addEventListener('DOMContentLoaded', function() {
             // 视频元素和状态
             const videoEl = document.getElementById('trainVideo');
-            const videoStatus = document.getElementById('videoStatus');
-            const videoResolution = document.getElementById('videoResolution');
-            const videoDuration = document.getElementById('videoDuration');
             const trainingStatus = document.getElementById('trainingStatus');
             const progressBar = document.getElementById('trainingProgress');
             const progressPercent = document.getElementById('progressPercent');
@@ -651,24 +630,6 @@
                 let value = Math.min(100, Math.max(1, parseInt(epochInput.value) || 1));
                 epochInput.value = value;
                 epochRange.value = value;
-            });
-
-            // 视频状态监听
-            videoEl.addEventListener('loadedmetadata', () => {
-                videoResolution.textContent = `${videoEl.videoWidth}×${videoEl.videoHeight}`;
-                const duration = Math.floor(videoEl.duration);
-                const minutes = Math.floor(duration / 60);
-                const seconds = duration % 60;
-                videoDuration.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                videoStatus.textContent = '已加载';
-            });
-
-            videoEl.addEventListener('waiting', () => {
-                videoStatus.textContent = '缓冲中...';
-            });
-
-            videoEl.addEventListener('playing', () => {
-                videoStatus.textContent = '播放中';
             });
 
             // 显示通知
@@ -759,14 +720,11 @@
 
                         videoEl.src = newSrc;
                         videoEl.load();
-                        videoStatus.textContent = '加载训练数据...';
 
                         await new Promise((resolve) => {
                             videoEl.onloadeddata = resolve;
                             setTimeout(resolve, 1000); // 超时保护
                         });
-
-                        videoStatus.textContent = '就绪';
                     }
 
                     // 模拟后端请求
@@ -783,12 +741,6 @@
                     if (data.status === 'success') {
                         // 开始模拟训练进度
                         simulateTrainingProgress();
-
-                        // 更新视频信息
-                        if (data.video_info) {
-                            videoResolution.textContent = data.video_info.resolution || '1920×1080';
-                            videoDuration.textContent = data.video_info.duration || '00:00';
-                        }
                     } else {
                         throw new Error(data.message || '训练失败');
                     }
