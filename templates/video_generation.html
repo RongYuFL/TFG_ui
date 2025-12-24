@@ -742,12 +742,9 @@
                             生成模型
                             <span class="required">*</span>
                         </label>
-                        <select name="model_name" required id="modelSelect">
-                            <option value="">请选择模型</option>
-                            <option value="model1">Model 1 - 标准视频模型</option>
-                            <option value="model2">Model 2 - 高清视频模型</option>
-                            <option value="SyncTalk">SyncTalk - 实时同步模型</option>
-                            <option value="custom">自定义模型</option>
+                        <input type="hidden" name="model_name" value="SyncTalk" id="hiddenModelName">
+                        <select name="model_dir" required id="modelDirSelect">
+                            <option value="">请选择模型目录</option>
                         </select>
                     </div>
 
@@ -757,12 +754,14 @@
                             模型路径
                         </label>
                         <input type="text" name="model_param"
-                               placeholder="例如：models/video/v1.2"
-                               id="modelPath">
+                               placeholder="自动填充：SyncTalk/model/<目录名>"
+                               id="modelPath" readonly>
                         <small style="color: var(--text-secondary); margin-top: 5px;">
-                            留空则使用默认模型
+                            从模型目录自动填充
                         </small>
                     </div>
+
+                    <input type="hidden" name="reference_video" id="referenceVideoInput">
 
                     <!-- 音频上传 -->
                     <div class="form-group">
@@ -878,6 +877,9 @@
         document.addEventListener('DOMContentLoaded', function() {
             // DOM元素
             const videoEl = document.getElementById('outputVideo');
+            const modelDirSelect = document.getElementById('modelDirSelect');
+            const modelPathInput = document.getElementById('modelPath');
+            const referenceVideoInput = document.getElementById('referenceVideoInput');
             const progressOverlay = document.getElementById('progressOverlay');
             const generateButton = document.getElementById('generateButton');
             const generateSpinner = document.getElementById('generateSpinner');
@@ -899,6 +901,36 @@
 
             // 音频文件上传处理
             let uploadedAudioFile = null;
+
+            function updateModelFields(dirName) {
+                if (!dirName) {
+                    modelPathInput.value = '';
+                    referenceVideoInput.value = '';
+                    return;
+                }
+                modelPathInput.value = `SyncTalk/model/${dirName}`;
+                referenceVideoInput.value = `SyncTalk/data/${dirName}/${dirName}.mp4`;
+            }
+
+            async function loadModelDirs() {
+                try {
+                    const res = await fetch('/api/models');
+                    if (!res.ok) throw new Error('加载模型目录失败');
+                    const data = await res.json();
+                    const models = data.models || [];
+                    modelDirSelect.innerHTML = '<option value="">请选择模型目录</option>' +
+                        models.map(m => `<option value="${m}">${m}</option>`).join('');
+                } catch (err) {
+                    console.error(err);
+                    showNotification('❌ 无法获取模型目录，请检查后端目录 SyncTalk/model', 'error');
+                }
+            }
+
+            modelDirSelect.addEventListener('change', (e) => {
+                updateModelFields(e.target.value);
+            });
+
+            loadModelDirs();
 
             audioUpload.addEventListener('click', () => audioFile.click());
 
@@ -1048,9 +1080,9 @@
                 e.preventDefault();
 
                 // 表单验证
-                const modelName = document.querySelector('select[name="model_name"]').value;
-                if (!modelName) {
-                    showNotification('❌ 请选择生成模型', 'error');
+                const modelDir = document.querySelector('#modelDirSelect').value;
+                if (!modelDir) {
+                    showNotification('❌ 请选择模型目录', 'error');
                     return;
                 }
 

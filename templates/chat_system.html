@@ -430,6 +430,75 @@
             animation: spin 1s linear infinite;
         }
 
+        /* 日志控制台 */
+        .console-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .console-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .console-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .console-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .console-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: #f8fafc;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .console-btn:hover {
+            background: var(--primary-blue);
+            color: #fff;
+            border-color: var(--primary-blue);
+        }
+
+        .console-body {
+            background: #0f172a;
+            color: #dbeafe;
+            border-radius: 12px;
+            min-height: 160px;
+            max-height: 260px;
+            padding: 14px;
+            font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+            font-size: 0.9rem;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            line-height: 1.5;
+        }
+
+        .console-line {
+            white-space: pre-wrap;
+            word-break: break-word;
+            padding: 2px 0;
+        }
+
         /* 对话历史 */
         .chat-history {
             max-height: 300px;
@@ -671,6 +740,19 @@
                         <div class="info-value" id="videoGenTime">--:--</div>
                     </div>
                 </div>
+
+                <div class="console-card">
+                    <div class="console-header-row">
+                        <div class="console-title">
+                            <span>🖥️</span>
+                            <span>生成日志</span>
+                        </div>
+                        <div class="console-actions">
+                            <button class="console-btn" id="clearLogBtn">清空</button>
+                        </div>
+                    </div>
+                    <div class="console-body" id="logConsole"></div>
+                </div>
             </div>
         </div>
 
@@ -683,19 +765,20 @@
                 </div>
 
                 <form id="chatForm">
+                    <input type="hidden" name="model_name" value="SyncTalk">
+
                     <div class="form-group">
                         <label>
                             <span>🤖</span>
-                            对话模型
+                            模型目录 (SyncTalk/model)
                             <span class="required">*</span>
                         </label>
-                        <select name="model_name" required>
-                            <option value="">请选择模型</option>
-                            <option value="model1">Model 1 - 通用对话模型</option>
-                            <option value="model2">Model 2 - 多语言对话模型</option>
-                            <option value="SyncTalk">SyncTalk - 实时同步模型</option>
-                            <option value="custom">自定义模型</option>
+                        <select id="modelDirSelect" name="model_dir" required>
+                            <option value="">请选择模型目录</option>
                         </select>
+                        <small style="color: var(--text-secondary); margin-top: 5px;">
+                            自动填充路径与参考视频：data/&lt;目录&gt;/&lt;目录&gt;.mp4
+                        </small>
                     </div>
 
                     <div class="form-group">
@@ -704,12 +787,14 @@
                             模型路径
                         </label>
                         <input type="text" name="model_param"
-                               placeholder="例如：models/conversation/v1"
-                               id="modelPath">
+                               placeholder="将自动填入，例如 SyncTalk/model/May"
+                               id="modelPath" readonly>
                         <small style="color: var(--text-secondary); margin-top: 5px;">
-                            留空则使用默认模型路径
+                            仅读：选择上方目录自动更新
                         </small>
                     </div>
+
+                    <input type="hidden" name="reference_video" id="referenceVideoInput">
 
                     <div class="form-group">
                         <label>
@@ -806,6 +891,9 @@
             const startChatButton = document.getElementById('startChatButton');
             const chatSpinner = document.getElementById('chatSpinner');
             const chatForm = document.getElementById('chatForm');
+            const modelDirSelect = document.getElementById('modelDirSelect');
+            const modelPathInput = document.getElementById('modelPath');
+            const referenceVideoInput = document.getElementById('referenceVideoInput');
             const apiChoice = document.getElementById('apiChoice');
             const apiKeyGroup = document.getElementById('apiKeyGroup');
             const apiKeyInput = document.getElementById('apiKeyInput');
@@ -813,6 +901,8 @@
             const chatHistoryCard = document.getElementById('chatHistoryCard');
             const chatHistory = document.getElementById('chatHistory');
             const notification = document.getElementById('notification');
+            const logConsole = document.getElementById('logConsole');
+            const clearLogBtn = document.getElementById('clearLogBtn');
 
             // 语音录制变量
             let mediaRecorder = null;
@@ -883,6 +973,51 @@
                     notification.classList.remove('show');
                 }, 3000);
             }
+
+            // 日志控制台
+            function appendLog(line) {
+                const item = document.createElement('div');
+                item.className = 'console-line';
+                item.textContent = line;
+                logConsole.appendChild(item);
+                logConsole.scrollTop = logConsole.scrollHeight;
+            }
+
+            function resetLog() {
+                logConsole.textContent = '';
+            }
+
+            clearLogBtn.addEventListener('click', resetLog);
+
+            function updateModelFields(dirName) {
+                if (!dirName) {
+                    modelPathInput.value = '';
+                    referenceVideoInput.value = '';
+                    return;
+                }
+                modelPathInput.value = `SyncTalk/model/${dirName}`;
+                referenceVideoInput.value = `SyncTalk/data/${dirName}/${dirName}.mp4`;
+            }
+
+            async function loadModelDirs() {
+                try {
+                    const res = await fetch('/api/models');
+                    if (!res.ok) throw new Error('加载模型目录失败');
+                    const data = await res.json();
+                    const models = data.models || [];
+                    modelDirSelect.innerHTML = '<option value="">请选择模型目录</option>' +
+                        models.map(m => `<option value="${m}">${m}</option>`).join('');
+                } catch (err) {
+                    console.error(err);
+                    showNotification('❌ 无法获取模型目录，请检查后端目录 SyncTalk/model', 'error');
+                }
+            }
+
+            modelDirSelect.addEventListener('change', (e) => {
+                updateModelFields(e.target.value);
+            });
+
+            loadModelDirs();
 
             // 开始录音
             async function startRecording() {
@@ -1026,66 +1161,106 @@
                 startChatButton.disabled = true;
                 startChatButton.querySelector('span').textContent = '处理中...';
                 chatSpinner.style.display = 'block';
+                resetLog();
+                appendLog('开始生成视频，正在启动 SyncTalk...');
 
                 const formData = new FormData(this);
 
                 try {
-                    // 发送请求
-                    const response = await fetch('/chat_system', {
-                        method: 'POST',
-                        body: formData
-                    });
+                    const videoPath = await streamChatGenerate(formData);
 
-                    const data = await response.json();
-
-                    if (data.status === 'success') {
-                        // 更新视频
-                        if (data.video_path) {
-                            const newSrc = data.video_path + '?t=' + Date.now();
-                            videoEl.src = newSrc;
-                            videoEl.load();
-
-                            // 等待视频加载完成
-                            await new Promise((resolve) => {
-                                videoEl.onloadeddata = resolve;
-                                videoEl.onerror = resolve;
-                                setTimeout(resolve, 3000);
-                            });
-
-                            // 更新视频信息
-                            document.getElementById('videoStatus').textContent = '已加载';
-                            const now = new Date();
-                            document.getElementById('videoGenTime').textContent =
-                                `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-                            // 自动播放（如果启用）
-                            if (formData.get('auto_play')) {
-                                await videoEl.play();
-                            }
-                        }
-
-                        // 添加对话历史
-                        if (formData.get('save_history')) {
-                            addChatHistory('用户', '语音输入', '刚刚');
-                            addChatHistory('AI', '视频响应', '刚刚');
-                            chatHistoryCard.style.display = 'block';
-                        }
-
-                        showNotification('✅ 对话完成！视频已生成', 'success');
-                    } else {
-                        throw new Error(data.message || '对话失败');
+                    if (!videoPath) {
+                        throw new Error('未获取到视频路径');
                     }
 
+                    const normalizedPath = videoPath.startsWith('/')
+                        ? videoPath
+                        : '/' + videoPath.replace(/\\/g, '/');
+
+                    const newSrc = normalizedPath + '?t=' + Date.now();
+                    videoEl.src = newSrc;
+                    videoEl.load();
+
+                    await new Promise((resolve) => {
+                        videoEl.onloadeddata = resolve;
+                        videoEl.onerror = resolve;
+                        setTimeout(resolve, 3000);
+                    });
+
+                    document.getElementById('videoStatus').textContent = '已加载';
+                    const now = new Date();
+                    document.getElementById('videoGenTime').textContent =
+                        `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+                    if (formData.get('auto_play')) {
+                        await videoEl.play();
+                    }
+
+                    if (formData.get('save_history')) {
+                        addChatHistory('用户', '语音输入', '刚刚');
+                        addChatHistory('AI', '视频响应', '刚刚');
+                        chatHistoryCard.style.display = 'block';
+                    }
+
+                    showNotification('✅ 对话完成！视频已生成', 'success');
                 } catch (error) {
                     console.error('对话错误:', error);
                     showNotification('❌ ' + error.message, 'error');
+                    appendLog(`错误: ${error.message}`);
                 } finally {
-                    // 恢复按钮状态
                     startChatButton.disabled = false;
                     startChatButton.querySelector('span').textContent = '🎤 开始对话';
                     chatSpinner.style.display = 'none';
                 }
             });
+
+            async function streamChatGenerate(formData) {
+                const response = await fetch('/chat_system/stream', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok || !response.body) {
+                    throw new Error('对话生成请求失败');
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = '';
+                let finalVideoPath = null;
+                let streamError = null;
+
+                const handleLine = (rawLine) => {
+                    const line = rawLine.trim();
+                    if (!line) return;
+                    appendLog(line);
+
+                    if (line.startsWith('__VIDEO_PATH__')) {
+                        finalVideoPath = line.replace('__VIDEO_PATH__', '').trim();
+                    } else if (line.startsWith('__ERROR__')) {
+                        streamError = line.replace('__ERROR__', '').trim();
+                    }
+                };
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split('\n');
+                    buffer = parts.pop();
+                    parts.forEach(handleLine);
+                }
+
+                if (buffer.trim()) {
+                    handleLine(buffer);
+                }
+
+                if (streamError) {
+                    throw new Error(streamError);
+                }
+
+                return finalVideoPath;
+            }
 
             // 添加对话历史
             function addChatHistory(speaker, content, time) {

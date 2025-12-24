@@ -4,6 +4,8 @@ import subprocess
 import shutil
 from glob import glob
 
+from backend.metrics import evaluate_video_quality
+
 
 def _resolve_model_dir(model_param):
     """Handle dir/file/glob inputs and return the model directory containing checkpoints."""
@@ -105,6 +107,8 @@ def generate_video(data):
     for k, v in data.items():
         print(f"  {k}: {v}")
 
+    evaluate = data.get('evaluate', True)
+
     if data.get('model_name') == "SyncTalk":
         try:
             model_param, ref_audio, gpu_choice = _validate_inputs(data)
@@ -127,6 +131,14 @@ def generate_video(data):
             
             destination_path = _copy_output_video(model_param, ref_audio)
             print(f"[backend.video_generator] 视频生成完成，路径：{destination_path}")
+
+            # 视频质量评价（可开关）
+            if evaluate:
+                evaluate_video_quality(
+                    generated_video=destination_path,
+                    reference_video=data.get('reference_video') or data.get('gt_video'),
+                )
+
             return destination_path
             
         except subprocess.CalledProcessError as e:
@@ -145,6 +157,7 @@ def generate_video(data):
 def stream_generate_video(data):
     """Stream stdout from run_synctalk.sh so the frontend can display logs."""
     try:
+        evaluate = data.get('evaluate', True)
         model_param, ref_audio, gpu_choice = _validate_inputs(data)
         cmd = _build_cmd(model_param, ref_audio, gpu_choice)
 
@@ -168,6 +181,16 @@ def stream_generate_video(data):
 
         destination_path = _copy_output_video(model_param, ref_audio)
         yield f"__VIDEO_PATH__ {destination_path}\n"
+
+        if evaluate:
+            metrics = evaluate_video_quality(
+                generated_video=destination_path,
+                reference_video=data.get('reference_video') or data.get('gt_video'),
+            )
+            for key, val in metrics.items():
+                yield f"[metrics] {key}: {val}\n"
+        else:
+            yield "[metrics] skipped (evaluate=False)\n"
 
     except Exception as exc:
         yield f"__ERROR__ {exc}\n"
