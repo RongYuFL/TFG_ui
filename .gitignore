@@ -6,9 +6,16 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+.idea
 
 SyncTalk/SyncTalk/
 
 GPT-SoVITS/
 
 test_data/
+
+/docs/
+/.dev/
+python310-env/
+EchOfU/static/voices/ref_voices
+EchOfU/static/voices/res_voices
