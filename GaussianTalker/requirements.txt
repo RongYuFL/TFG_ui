@@ -1,0 +1,24 @@
+mmcv==1.6.0
+matplotlib
+argparse
+lpips
+plyfile
+pytorch_msssim
+open3d
+wandb
+imageio
+imageio[ffmpeg]
+
+face_alignment
+python_speech_features
+numba
+resampy
+pyaudio
+soundfile
+einops
+configargparse
+
+# 数据预处理优化依赖（Python 原生 AU45 提取，如有需要请取消注释）
+# scipy>=1.7.0
+# pandas>=1.3.0
+# scikit-image>=0.18.0

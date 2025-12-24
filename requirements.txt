@@ -1,1 +1,13 @@
 Flask==3.0.3
+SpeechRecognition==3.10.4
+zhipuai==2.0.1
+pyttsx3==2.90
+pywin32==306
+TTS==0.22.0
+transformers==4.40.2
+torch==2.5.1
+torchvision==0.20.1
+torchaudio==2.5.1
+paramiko==3.4.0
+scp==0.14.5
+openai-whisper==20231117
