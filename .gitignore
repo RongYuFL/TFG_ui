@@ -12,3 +12,31 @@ SyncTalk/SyncTalk/
 GPT-SoVITS/
 
 test_data/
+
+# 评估工作目录 - 包含评估过程中生成的临时文件和结果
+# _work/ 文件夹包含：
+#   - gt_frames/ : 评估用的真实帧图像（ground truth frames）
+#   - pred_frames/ : 模型预测生成的帧图像（predicted frames）
+#   - lse_temp/ : Lip Sync Error评估的临时文件（包含视频文件等）
+TalkingGaussian/evaluation/_work/
+
+
+# 编辑器配置文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# API配置文件
+backend/config/api_config.json
+
+# Docker镜像文件
+*.tar.gz
+tfg_ui_image.tar.gz
+
+# OpenFace 下载文件
+OpenFace_*.zip
+OpenFace_*.tar.gz
+OpenFace_*/

@@ -1,99 +1,402 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-    <meta charset="UTF-8">
-    <title>DATA HAMMER GROUP TALKING SYSTEM</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <style>
-        body.main-bg {
-            background: radial-gradient(circle at center, #0a0a0a 0%, #1b1b1b 100%);
-            color: #fff;
-            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
-        }
+<!DOCTYPE html>    
+<html lang="zh">    
+<head>    
+    <meta charset="UTF-8">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <title>DATA HAMMER GROUP TALKING SYSTEM</title>    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">    
+</head>    
+<body class="main-bg">    
+    <!-- 弹动小图标 -->    
+    <div class="bouncing-icon">🚀</div>    
+    <div class="bouncing-icon">⚡</div>    
+    <div class="bouncing-icon">🌟</div>    
+    <div class="bouncing-icon">💎</div>    
+    <div class="bouncing-icon">🔮</div>    
+    <div class="bouncing-icon">🛸</div>
 
-        .container {
-            text-align: center;
-            padding: 40px 60px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 20px;
-            box-shadow: 0 0 40px rgba(0, 200, 255, 0.2);
-            backdrop-filter: blur(10px);
-            animation: fadeIn 1.2s ease;
-        }
+    <!-- 顶部功能栏 -->
+    <div class="top-controls">
+        <button id="themeToggle" class="control-btn" title="切换主题">
+            <span class="icon">🌙</span>
+        </button>
+        <button id="fullscreenToggle" class="control-btn" title="全屏切换">
+            <span class="icon">⛶</span>
+        </button>
+    </div>
 
-        h1 {
-            font-size: 2.2rem;
-            letter-spacing: 2px;
-            color: #00e5ff;
-            margin-bottom: 40px;
-            text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
-            animation: glowText 3s infinite alternate;
-        }
+    <!-- 加载动画 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
 
-        .button-container {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        .button-container button {
-            background: linear-gradient(90deg, #00c6ff, #0072ff);
-            border: none;
-            color: white;
-            font-size: 1.1rem;
-            font-weight: bold;
-            padding: 14px 0;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
-        }
-
-        .button-container button:hover {
-            transform: scale(1.05);
-            background: linear-gradient(90deg, #0072ff, #00c6ff);
-            box-shadow: 0 0 25px rgba(0, 229, 255, 0.6);
-        }
-
-        .button-container button:active {
-            transform: scale(0.98);
-        }
-
-        @keyframes glowText {
-            from { text-shadow: 0 0 10px #00e5ff; }
-            to { text-shadow: 0 0 25px #00ffff, 0 0 50px #00ffff; }
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* 可选底部标识 */
-        .footer {
-            position: absolute;
-            bottom: 15px;
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.4);
-        }
-    </style>
-</head>
-<body class="main-bg">
     <div class="container">
         <h1>DATA HAMMER GROUP<br>TALKING SYSTEM</h1>
         <div class="button-container">
-            <button onclick="window.location.href='/model_training'">训练模型</button>
-            <button onclick="window.location.href='/video_generation'">视频生成</button>
-            <button onclick="window.location.href='/chat_system'">人机对话</button>
+            <button onclick="navigateToPage('/model_training', this)">
+                <span>🧠 训练模型</span>
+            </button>
+            <button onclick="navigateToPage('/video_generation', this)">
+                <span>🎬 视频生成</span>
+            </button>
+            <button onclick="navigateToPage('/chat_system', this)">
+                <span>🤖 人机对话</span>
+            </button>
         </div>
     </div>
-    <div class="footer">© 2025 DATA HAMMER LAB</div>
+
+    <div class="footer">
+        © 2025 DATA HAMMER LAB
+    </div>
+
+    <script>
+        // 通知提示函数
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 25px;
+                background: ${type === 'success' ? 'linear-gradient(135deg, #00c6ff, #0072ff)' :
+                           type === 'error' ? 'linear-gradient(135deg, #ff6b6b, #ff4757)' :
+                           'linear-gradient(135deg, #667eea, #764ba2)'};
+                color: white;
+                border-radius: 10px;
+                box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+                font-weight: bold;
+            `;
+            notification.textContent = message;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        window.addEventListener('pageshow', function(event) {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            if (loadingOverlay) {
+                loadingOverlay.classList.remove('active');
+            }
+
+            if (event.persisted) {
+                 const buttons = document.querySelectorAll('.button-container button');
+                 buttons.forEach(btn => btn.style.transform = '');
+            }
+        });
+
+        function navigateToPage(url, button) {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.classList.add('active');
+            button.style.transform = 'scale(0.95)';
+            createParticleExplosion(button);
+            setTimeout(() => {
+                window.location.href = url;
+            }, 400);
+        }
+
+        function createParticleExplosion(element) {
+            const rect = element.getBoundingClientRect();
+            const particles = 15;
+
+            for (let i = 0; i < particles; i++) {
+                const particle = document.createElement('div');
+                particle.style.cssText = `
+                    position: fixed;
+                    width: 4px;
+                    height: 4px;
+                    background: #00e5ff;
+                    border-radius: 50%;
+                    pointer-events: none;
+                    z-index: 10000;
+                    left: ${rect.left + rect.width / 2}px;
+                    top: ${rect.top + rect.height / 2}px;
+                    box-shadow: 0 0 6px #00e5ff;
+                `;
+
+                document.body.appendChild(particle);
+
+                const angle = (Math.PI * 2 * i) / particles;
+                const velocity = 5 + Math.random() * 5;
+                const lifetime = 1000 + Math.random() * 500;
+
+                let opacity = 1;
+                let scale = 1;
+                let x = 0;
+                let y = 0;
+
+                const startTime = Date.now();
+
+                function animateParticle() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = elapsed / lifetime;
+
+                    if (progress >= 1) {
+                        particle.remove();
+                        return;
+                    }
+
+                    x += Math.cos(angle) * velocity * (1 - progress);
+                    y += Math.sin(angle) * velocity * (1 - progress);
+                    opacity = 1 - progress;
+                    scale = 1 + progress * 0.5;
+
+                    particle.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+                    particle.style.opacity = opacity;
+
+                    requestAnimationFrame(animateParticle);
+                }
+
+                requestAnimationFrame(animateParticle);
+            }
+        }
+
+        function initBouncingIcons() {
+            const icons = document.querySelectorAll('.bouncing-icon');
+
+            icons.forEach(icon => {
+                icon.addEventListener('click', function() {
+                    const originalTop = this.style.top;
+                    const originalLeft = this.style.left;
+                    this.classList.add('popping');
+                    createPopParticles(this);
+                    setTimeout(() => {
+                        this.classList.remove('popping');
+                        this.classList.add('reappearing');
+                        setTimeout(() => {
+                            this.classList.remove('reappearing');
+                        }, 1000);
+                    }, 500);
+                });
+            });
+        }
+
+        function createPopParticles(element) {
+            const rect = element.getBoundingClientRect();
+            const particles = 8;
+
+            for (let i = 0; i < particles; i++) {
+                const particle = document.createElement('div');
+                particle.style.cssText = `
+                    position: fixed;
+                    width: 6px;
+                    height: 6px;
+                    background: ${getComputedStyle(element).background};
+                    border-radius: 50%;
+                    pointer-events: none;
+                    z-index: 1000;
+                    left: ${rect.left + rect.width / 2}px;
+                    top: ${rect.top + rect.height / 2}px;
+                    box-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
+                `;
+
+                document.body.appendChild(particle);
+
+                const angle = (Math.PI * 2 * i) / particles;
+                const velocity = 8 + Math.random() * 4;
+
+                let x = 0;
+                let y = 0;
+                let opacity = 1;
+
+                const startTime = Date.now();
+
+                function animateParticle() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = elapsed / 800;
+
+                    if (progress >= 1) {
+                        particle.remove();
+                        return;
+                    }
+
+                    x += Math.cos(angle) * velocity * (1 - progress);
+                    y += Math.sin(angle) * velocity * (1 - progress);
+                    opacity = 1 - progress;
+
+                    particle.style.transform = `translate(${x}px, ${y}px)`;
+                    particle.style.opacity = opacity;
+
+                    requestAnimationFrame(animateParticle);
+                }
+
+                requestAnimationFrame(animateParticle);
+            }
+        }
+
+        function createBackgroundParticles() {
+            const particleCount = 30;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'bg-particle';
+
+                const size = Math.random() * 3 + 1;
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                const duration = 15 + Math.random() * 20;
+                const delay = Math.random() * 5;
+
+                particle.style.cssText = `
+                    position: fixed;
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: rgba(0, 229, 255, ${Math.random() * 0.5 + 0.2});
+                    border-radius: 50%;
+                    pointer-events: none;
+                    z-index: 0;
+                    left: ${x}px;
+                    top: ${y}px;
+                    animation: floatParticle ${duration}s linear ${delay}s infinite;
+                    box-shadow: 0 0 ${size * 2}px rgba(0, 229, 255, 0.5);
+                `;
+
+                document.body.appendChild(particle);
+            }
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes floatParticle {
+                    0% {
+                        transform: translateY(0) translateX(0);
+                        opacity: 0;
+                    }
+                    10% {
+                        opacity: 1;
+                    }
+                    90% {
+                        opacity: 1;
+                    }
+                    100% {
+                        transform: translateY(-100vh) translateX(${Math.random() * 200 - 100}px);
+                        opacity: 0;
+                    }
+                }
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 隐藏加载动画
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.classList.remove('active');
+
+            initBouncingIcons();
+
+            // 为按钮添加键盘导航支持
+            const buttons = document.querySelectorAll('.button-container button');
+            buttons.forEach((button, index) => {
+                button.setAttribute('tabindex', '0');
+                button.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        button.click();
+                    }
+                });
+            });
+
+            // 添加鼠标跟随效果
+            document.addEventListener('mousemove', function(e) {
+                const container = document.querySelector('.container');
+                const rect = container.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+
+                const rotateX = (y / rect.height) * 5;
+                const rotateY = (x / rect.width) * 5;
+
+                container.style.transform = `perspective(1000px) rotateX(${-rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+
+            // 鼠标离开时重置
+            document.querySelector('.container').addEventListener('mouseleave', function() {
+                this.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+            });
+
+            // 创建背景粒子效果
+            createBackgroundParticles();
+
+            // 初始化功能按钮
+            initControls();
+        });
+
+        // 初始化控制按钮
+        function initControls() {
+            // 主题切换功能
+            const themeToggle = document.getElementById('themeToggle');
+            const body = document.body;
+            let isDarkTheme = true;
+
+            themeToggle.addEventListener('click', function() {
+                isDarkTheme = !isDarkTheme;
+                if (isDarkTheme) {
+                    body.classList.remove('light-theme');
+                    this.querySelector('.icon').textContent = '🌙';
+                    showNotification('切换到黑夜模式', 'success');
+                } else {
+                    body.classList.add('light-theme');
+                    this.querySelector('.icon').textContent = '☀️';
+                    showNotification('切换到白天模式', 'success');
+                }
+                localStorage.setItem('theme', isDarkTheme ? 'dark' : 'light');
+            });
+
+            // 全屏切换功能
+            const fullscreenToggle = document.getElementById('fullscreenToggle');
+
+            fullscreenToggle.addEventListener('click', function() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(e => {
+                        console.log('全屏失败:', e);
+                        showNotification('无法进入全屏', 'error');
+                    });
+                    showNotification('进入全屏模式', 'success');
+                } else {
+                    document.exitFullscreen();
+                    showNotification('退出全屏模式', 'info');
+                }
+            });
+            // 监听全屏状态变化并保存
+            document.addEventListener('fullscreenchange', function() {
+                const isFullscreen = !!document.fullscreenElement;
+                localStorage.setItem('isFullscreen', isFullscreen.toString());
+                const wasFullscreen = localStorage.getItem('isFullscreen') === 'true';
+                if (wasFullscreen && !document.fullscreenElement) {
+                    // 尝试请求全屏
+                    document.documentElement.requestFullscreen().catch(() => {
+                        // 如果失败（通常都会失败），则等待第一次点击
+                        const restoreFullscreen = () => {
+                            document.documentElement.requestFullscreen().catch(e => {});
+                            document.removeEventListener('click', restoreFullscreen);
+                        };
+                        document.addEventListener('click', restoreFullscreen, { once: true });
+                    });
+                }
+            });
+
+            // 恢复设置
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                body.classList.add('light-theme');
+                themeToggle.querySelector('.icon').textContent = '☀️';
+                isDarkTheme = false;
+            }
+        }
+    </script>
 </body>
 </html>
