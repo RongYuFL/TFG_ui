@@ -1,110 +1,105 @@
 <!DOCTYPE html>
 <html lang="zh">
-
 <head>
     <meta charset="UTF-8">
     <title>实时对话系统</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #0f0f0f;
+            --card-bg: #151515;
+            --border: #252525;
+            --text-primary: #d0d0d0;
+            --text-secondary: #999999;
+            --accent: #2a5fa8;
+            --accent-hover: #1e4a7a;
+            --danger: #c42b1c;
+            --success: #2ecc71;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
         body {
             font-family: 'Microsoft YaHei', sans-serif;
-            background-color: #f5f5f5;
-            margin: 0;
-            padding: 20px;
-            color: #333;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
         }
 
-        h2 {
-            text-align: center;
-            color: #2c3e50;
-            margin-bottom: 30px;
+        /* 导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-container {
+            width: 90%; max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { color: var(--accent); font-size: 24px; font-weight: bold; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .nav-link:hover { background: var(--border); color: #fff; }
+        .nav-link.active { background: var(--border); color: var(--accent); }
+
+        /* 主容器 */
+        .container {
+            width: 90%; max-width: 1200px; margin: 30px auto;
+            background: var(--card-bg);
+            padding: 30px; border-radius: 10px;
+            border: 1px solid var(--border);
         }
 
-        .video-page-container {
-            display: flex;
-            max-width: 1200px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
+        .page-title {
+            font-size:24px; color:var(--accent);
+            margin-bottom:25px; padding-bottom:10px;
+            border-bottom:1px solid var(--border);
         }
 
-        .video-display {
-            flex: 1;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        /* 双栏布局 */
+        .page-content {
+            display:grid; grid-template-columns:1fr 1fr; gap:30px;
         }
 
-        .video-display video {
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        /* 视频区 */
+        .video-section {
+            background: var(--bg-secondary);
+            border:1px solid var(--border);
+            border-radius:10px; padding:20px;
+        }
+        .video-title { color:var(--text-secondary); margin-bottom:12px; }
+        .video-box {
+            background:#0c0c0c; border-radius:8px;
+            height:320px; display:flex;
+            justify-content:center; align-items:center;
+            overflow:hidden;
             margin-bottom: 20px;
         }
-
-        .form-section {
-            flex: 1;
-            padding: 20px;
-            background: #f9f9f9;
-            border-left: 1px solid #eee;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-            color: #555;
-        }
-
-        select, input {
+        #chatVideo {
             width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 16px;
-            box-sizing: border-box;
+            height: 100%;
+            object-fit: contain;
         }
 
-        .generate-btn {
-            width: 100%;
-            padding: 12px;
-            background-color: #3498db;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .generate-btn:hover {
-            background-color: #2980b9;
-        }
-
+        /* 录音区 */
         .voice-recorder {
-            margin-top: 20px;
-            padding: 20px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            background: var(--bg-secondary);
+            border:1px solid var(--border);
+            border-radius:10px; padding:25px;
             text-align: center;
         }
-
         .recorder-title {
-            font-size: 18px;
-            margin-bottom: 15px;
-            color: #2c3e50;
+            font-size:18px; margin-bottom:15px; color:var(--text-primary);
         }
-
         .record-btn {
-            padding: 12px 24px;
-            background-color: #e74c3c;
+            padding:15px 30px;
+            background-color: var(--danger);
             color: white;
             border: none;
             border-radius: 50px;
@@ -115,43 +110,32 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            margin: 0 auto 15px;
+            gap: 10px;
+            margin: 0 auto 20px;
+            min-width: 180px;
         }
-
         .record-btn:hover {
-            background-color: #c0392b;
+            background-color: #b32518;
             transform: scale(1.05);
         }
-
         .record-btn.recording {
-            background-color: #2ecc71;
+            background-color: var(--success);
             animation: pulse 1.5s infinite;
         }
-
         .record-btn.recording:hover {
-            background-color: #27ae60;
+            background-color: #25a25a;
         }
-
         @keyframes pulse {
-            0% {
-                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
-            }
-            70% {
-                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
-            }
+            0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
         }
-
         .timer {
-            font-size: 24px;
+            font-size: 28px;
             font-weight: bold;
-            color: #2c3e50;
+            color: var(--text-primary);
             margin: 15px 0;
         }
-
         .recording-indicator {
             display: flex;
             align-items: center;
@@ -159,93 +143,265 @@
             gap: 10px;
             margin: 10px 0;
         }
-
         .recording-dot {
             width: 12px;
             height: 12px;
-            background-color: #e74c3c;
+            background-color: var(--danger);
             border-radius: 50%;
             animation: blink 1.5s infinite;
         }
-
         @keyframes blink {
-            0%, 50% {
-                opacity: 1;
-            }
-            51%, 100% {
-                opacity: 0;
-            }
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        .status-message {
+            margin-top: 15px;
+            font-size: 14px;
+            color: var(--text-secondary);
         }
 
-        .status-message {
-            margin-top: 10px;
-            font-size: 14px;
-            color: #7f8c8d;
+        /* 控制面板 */
+        .control-panel {
+            background: var(--bg-secondary);
+            border:1px solid var(--border);
+            border-radius:10px; padding:25px;
+        }
+        .form-group { margin-bottom:22px; }
+        .form-label { display:block; margin-bottom:8px; color:var(--text-secondary); font-weight:bold; }
+        .form-input, select.form-input {
+            width:100%; padding:12px; background:#0c0c0c;
+            border:1px solid #2a2a2a; border-radius:6px;
+            color:var(--text-primary); font-size:14px;
+        }
+        .form-input:focus {
+            outline:none; border-color:var(--accent);
+            box-shadow:0 0 0 2px rgba(42,95,168,.2);
+        }
+        .btn-submit {
+            width:100%; background:var(--accent);
+            color:#fff; border:none; padding:15px;
+            border-radius:8px; font-size:16px; cursor:pointer;
+            transition:0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-submit:hover { background:var(--accent-hover); }
+        
+        /* 返回首页按钮 */
+        .btn-home {
+            width:100%; 
+            background:transparent;
+            color:var(--text-secondary); 
+            border:1px solid var(--border); 
+            padding:15px;
+            border-radius:8px; 
+            font-size:16px; 
+            cursor:pointer;
+            transition:0.3s; 
+            margin-top:10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-home:hover {
+            background:var(--border); 
+            color:#fff;
+        }
+
+        /* 加载 & 消息 */
+        .loading {
+            position:fixed; inset:0; background:rgba(0,0,0,0.92);
+            display:none; justify-content:center; align-items:center; z-index:1000;
+        }
+        .loading-content { background:var(--card-bg); padding:35px; border-radius:12px; text-align:center; border:1px solid var(--border); }
+        .spinner {
+            width:48px; height:48px; border:5px solid #2a2a2a;
+            border-top:5px solid var(--accent); border-radius:50%;
+            animation:spin 1s linear infinite; margin-bottom:15px;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        .message {
+            position:fixed; top:20px; right:20px;
+            background:var(--card-bg); padding:15px 25px;
+            border-radius:8px; border:1px solid var(--border);
+            box-shadow:0 4px 15px rgba(0,0,0,0.5);
+            display:none; z-index:1001;
+        }
+
+        @media (max-width: 768px) {
+            .page-content { grid-template-columns:1fr; }
         }
     </style>
 </head>
-
-<body class="subpage-bg">
-    <h2>实时对话系统</h2>
-    <div class="video-page-container">
-        <div class="video-display">
-            <!-- 语音录制器 -->
-            <div class="voice-recorder">
-                <button id="recordButton" class="record-btn">
-                    <span>●</span> 开始录音
-                </button>
-                <div class="timer" id="timer">00:00</div>
-                <div class="recording-indicator" id="recordingIndicator" style="display: none;">
-                    <div class="recording-dot"></div>
-                    <span>正在录音...</span>
-                </div>
-                <div class="status-message" id="statusMessage">准备录音</div>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">DATA HAMMER GROUP</div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">首页</a>
+                <a href="/model_training" class="nav-link">训练模型</a>
+                <a href="/video_generation" class="nav-link">视频生成</a>
+                <a href="/chat_system" class="nav-link active">人机对话</a>
             </div>
-            <!-- 左侧视频显示 -->
-            <video id="chatVideo" controls width="420">
-                <source src="{{ url_for('static', filename='videos/sample.mp4') }}" type="video/mp4">
-            </video>
         </div>
+    </nav>
 
-        <!-- 右侧参数区 -->
-        <div class="form-section">
-            <form id="chatForm">
-                <div class="form-group">
-                    <label>模型名称</label>
-                    <select name="model_name">
-                        <option value="model1">Model 1</option>
-                        <option value="model2">Model 2</option>
-                        <option value="SyncTalk">SyncTalk</option>
-                    </select>
+    <div class="container">
+        <h2 class="page-title">实时对话系统</h2>
+        <div class="page-content">
+            <div>
+                <div class="video-section">
+                    <div class="video-title">对话视频</div>
+                    <div class="video-box">
+                        <video id="chatVideo" controls>
+                            <source src="static/videos/sample.mp4" type="video/mp4">
+                            您的浏览器不支持视频标签。
+                        </video>
+                    </div>
+
+                <div class="video-title">对话音频</div>
+                    <div class="video-box">
+                        <audio id="chatAudio" controls></audio>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label>模型目录地址</label>
-                    <input type="text" name="model_param" placeholder="请输入模型目录路径">
+                <div class="voice-recorder">
+                    <div class="recorder-title">语音录制</div>
+                    <button id="recordButton" class="record-btn">
+                        <i class="fas fa-microphone"></i> 开始录音
+                    </button>
+                    <div class="timer" id="timer">00:00</div>
+                    <div class="recording-indicator" id="recordingIndicator" style="display: none;">
+                        <div class="recording-dot"></div>
+                        <span>正在录音...</span>
+                    </div>
+                    <div class="status-message" id="statusMessage">准备录音</div>
                 </div>
+            </div>
 
-                <div class="form-group">
-                    <label>语音克隆模型名称</label>
-                    <select name="voice_clone">
-                        <option value="cloneA">Voice Clone A</option>
-                        <option value="cloneB">Voice Clone B</option>
-                    </select>
-                </div>
+            <div class="control-panel">
+                <form id="chatForm">
+                    <div class="form-group">
+                        <label class="form-label">模型名称</label>
+                        <select name="model_name" class="form-input">
+                            <option value="adnerf">AD-NeRF</option>
+                            <option value="SyncTalk">SyncTalk</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label>对话API选择</label>
-                    <select name="api_choice">
-                        <option value="openai">OpenAI API</option>
-                        <option value="azure">Azure Speech API</option>
-                    </select>
-                </div>
+                    <div class="form-group">
+                        <label class="form-label">使用人物ID（默认Obama</label>
+                        <select name="id" class="form-input">
+                            <option value="Obama">Obama</option>
+                            <option value="Obama1">Obama1</option>
+                            <option value="Obama2">Obama2</option>
+                            <option value="Lieu">Lieu</option>
+                            <option value="Macron">Macron</option>
+                            <option value="May">May</option>
+                            <option value="Jae-in">Jae-in</option>
+                        </select>
+                    </div>
 
-                <button type="submit" class="generate-btn">🎤 开始对话</button>
-            </form>
+                    <div class="form-group">
+                        <label class="form-label">生成视频帧数（默认300）</label>
+                        <select name="test_size" class="form-input">
+                            <option value="300">300</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">模型目录地址</label>
+                        <input type="text" name="model_param" class="form-input" placeholder="请输入模型目录路径" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">语音克隆模型名称</label>
+                        <select name="voice_clone" class="form-input">
+                            <option value="genie">Genie-TTS</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">对话API选择</label>
+                        <select name="api_choice" class="form-input">
+                            <option value="dummy">Dummy API</option>
+                            <option value="groq">Groq API</option>
+                            <option value="openrouter">OpenRouter API</option>
+                            <option value="openai">OpenAI API</option>
+                            <option value="zhipu">Zhipu AI API</option>
+                            <option value="deepseek">DeepSeek AI API</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">文本输入（打字聊天）</label>
+                        <textarea name="text" class="form-input" rows="4" placeholder="在这里输入你想说的话..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-comments"></i> 开始对话
+                    </button>
+
+                    <pre id="jobLog"
+                        style="
+                        height:220px;
+                        max-width: 900px;     /* 你可以改成 700/800/1000 */
+                        width: 100%;
+                        overflow:auto;
+                        background:#111;
+                        color:#ddd;
+                        padding:10px;
+                        border-radius:8px;
+
+                        white-space: pre-wrap;       /* 关键：允许换行 */
+                        word-break: break-word;      /* 关键：超长单词/路径也能断开 */
+                        overflow-wrap: anywhere;     /* 更激进：任何位置都能断开 */
+                    "></pre>
+
+                    <!-- 返回首页按钮 -->
+                    <button type="button" class="btn-home" onclick="window.location.href='/'">
+                        <i class="fas fa-home"></i> 返回首页
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
+    <!-- 加载 & 消息 -->
+    <div class="loading" id="loading">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div id="loading-text">处理中...</div>
+        </div>
+    </div>
+
+    <div class="message" id="message">
+        <div id="message-text"></div>
+    </div>
+
     <script>
+        // 工具函数
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loading-text');
+        const message = document.getElementById('message');
+        const messageText = document.getElementById('message-text');
+
+        function showLoading(text = '处理中...') {
+            loadingText.textContent = text;
+            loading.style.display = 'flex';
+        }
+        function hideLoading() { loading.style.display = 'none'; }
+        function showMessage(text, time = 3500) {
+            messageText.textContent = text;
+            message.style.display = 'block';
+            setTimeout(() => message.style.display = 'none', time);
+        }
+
         // 语音录制功能
         let mediaRecorder;
         let audioChunks = [];
@@ -258,20 +414,17 @@
         const recordingIndicator = document.getElementById('recordingIndicator');
         const statusMessage = document.getElementById('statusMessage');
         
-        // 格式化时间显示
         function formatTime(seconds) {
             const mins = Math.floor(seconds / 60);
             const secs = seconds % 60;
             return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         }
         
-        // 更新计时器
         function updateTimer() {
             const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
             timerDisplay.textContent = formatTime(elapsedSeconds);
         }
         
-        // 开始录音
         async function startRecording() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -285,7 +438,6 @@
                 mediaRecorder.onstop = () => {
                     const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
                     
-                    // 创建FormData并发送到服务器
                     const formData = new FormData();
                     formData.append('audio', audioBlob, 'input.wav');
                     
@@ -296,53 +448,52 @@
                     .then(response => response.json())
                     .then(data => {
                         if (data.status === 'success') {
-                            statusMessage.textContent = '录音已结束';
+                            showMessage('录音保存成功');
+                            statusMessage.textContent = '录音已保存';
                         } else {
+                            showMessage('保存录音失败: ' + (data.message || '未知错误'));
                             statusMessage.textContent = '保存录音失败';
                         }
                     })
                     .catch(error => {
                         console.error('保存录音错误:', error);
+                        showMessage('保存录音时出错: ' + error.message);
                         statusMessage.textContent = '保存录音时出错';
                     });
                     
-                    // 停止所有音频轨道
                     stream.getTracks().forEach(track => track.stop());
                 };
                 
                 mediaRecorder.start();
                 isRecording = true;
-                recordButton.innerHTML = '<span>■</span> 停止录音';
+                recordButton.innerHTML = '<i class="fas fa-stop"></i> 停止录音';
                 recordButton.classList.add('recording');
                 recordingIndicator.style.display = 'flex';
                 statusMessage.textContent = '正在录音...';
                 
-                // 启动计时器
                 startTime = Date.now();
                 timerInterval = setInterval(updateTimer, 1000);
                 
             } catch (error) {
                 console.error('获取麦克风权限失败:', error);
-                statusMessage.textContent = '无法访问麦克风，请检查权限设置';
+                showMessage('无法访问麦克风，请检查权限设置');
+                statusMessage.textContent = '无法访问麦克风';
             }
         }
         
-        // 停止录音
         function stopRecording() {
             if (mediaRecorder && isRecording) {
                 mediaRecorder.stop();
                 isRecording = false;
-                recordButton.innerHTML = '<span>●</span> 开始录音';
+                recordButton.innerHTML = '<i class="fas fa-microphone"></i> 开始录音';
                 recordButton.classList.remove('recording');
                 recordingIndicator.style.display = 'none';
                 statusMessage.textContent = '录音完成，正在保存...';
                 
-                // 停止计时器
                 clearInterval(timerInterval);
             }
         }
         
-        // 录音按钮点击事件
         recordButton.addEventListener('click', () => {
             if (!isRecording) {
                 startRecording();
@@ -351,28 +502,167 @@
             }
         });
         
+        // 表单验证
+        function validateChatForm(formData) {
+            const modelName = (formData.get('model_name') || '').trim();
+
+            // 只有 SyncTalk 才强制要 model_param
+            if (modelName === 'SyncTalk') {
+                const modelParam = (formData.get('model_param') || '').trim();
+                if (!modelParam) {
+                showMessage('SyncTalk 需要填写模型目录路径');
+                return false;
+                }
+            }
+
+            const text = (formData.get('text') || '').trim();
+            if (!text) {
+                showMessage('请输入聊天文本（或先录音）');
+                return false;
+            }
+            return true;
+        }
+        
         document.getElementById('chatForm').addEventListener('submit', function (e) {
             e.preventDefault();
+            
             const formData = new FormData(this);
-
+            
+            // 验证表单
+            if (!validateChatForm(formData)) {
+                return;
+            }
+            
+            showLoading('正在处理对话...');
+            
             fetch('/chat_system', {
                 method: 'POST',
                 body: formData
             })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        const videoEl = document.getElementById('chatVideo');
+            .then(async (res) => {
+                let data = {};
+                try { data = await res.json(); } catch (e) { /* ignore */ }
+
+                if (!res.ok) {
+                    const msg = data.message || `HTTP错误! 状态: ${res.status}`;
+                    throw new Error(msg);
+                }
+                return data;
+            })
+            .then(data => {
+                hideLoading();
+                if (data.status === 'success') {
+                    const videoEl = document.getElementById('chatVideo');
+                    if (data.video_path) {
                         const newSrc = data.video_path + '?t=' + new Date().getTime();
                         videoEl.src = newSrc;
                         videoEl.load();
                         videoEl.play();
-                        alert('对话完成！');
                     }
-                })
-                .catch(err => console.error('错误:', err));
+
+                    const audioEl = document.getElementById('chatAudio');
+                    if (data.audio_path) {
+                        const newAudioSrc = data.audio_path + '?t=' + new Date().getTime(); // 防缓存
+                        audioEl.src = newAudioSrc;
+                        audioEl.load();
+                        audioEl.play().catch(() => { /* 有些浏览器需要用户手势，忽略即可 */ });
+                    }
+
+                    showMessage('对话完成！');
+                    showMessage('音频已生成，视频生成中…');
+                    startLogStream(data.job_id); 
+                    pollVideo(data.job_id);
+
+                    function pollVideo(jobId) {
+                        if (!jobId) return;
+
+                        const videoEl = document.getElementById('chatVideo');
+                        const timer = setInterval(() => {
+                            fetch(`/chat_status/${jobId}`)
+                            .then(r => r.json())
+                            .then(s => {
+                                if (!s) return;
+
+                                if (s.ready && s.error) {
+                                    clearInterval(timer);
+                                    showMessage('视频生成失败：' + s.error);
+                                    return;
+                                }
+
+                                if (s.ready && s.video_path) {
+                                    clearInterval(timer);
+                                    // s.video_path 形如 static/videos/xxx.mp4
+                                    const url = '/' + String(s.video_path).replace(/^\/+/, '') + '?t=' + Date.now();
+                                    videoEl.src = url;
+                                    videoEl.load();
+                                    // 不强制 autoplay，避免浏览器限制；你想播就取消注释
+                                    // videoEl.play().catch(()=>{});
+                                    showMessage('视频已生成！');
+                                }
+                            })
+                            .catch(() => {});
+                        }, 3000);
+                    }
+
+                } else {
+                    showMessage('对话处理失败: ' + (data.message || '未知错误'));
+                }
+            })
+            .catch(err => {
+                hideLoading();
+                console.error('错误:', err);
+                showMessage('请求失败: ' + err.message);
+            });
         });
+
+        let logES = null;
+
+        function appendLog(line) {
+        const box = document.getElementById('jobLog');
+        if (!box) return;
+        box.textContent += line + "\n";
+        box.scrollTop = box.scrollHeight;
+        }
+
+        function startLogStream(jobId) {
+        if (!jobId) return;
+
+        if (logES) { try { logES.close(); } catch(e){} logES = null; }
+
+        const box = document.getElementById('jobLog');
+        if (box) box.textContent = "";
+
+        logES = new EventSource(`/job/${jobId}/events`);
+
+        logES.onmessage = (e) => {
+            // 清理掉 \r（终端进度条常用的回车覆盖）
+            const cleaned = String(e.data).replace(/\r/g, '');
+            appendLog(cleaned);
+        };
+
+        logES.addEventListener("done", (e) => {
+            appendLog("[frontend] done");
+            try { logES.close(); } catch(e) {}
+            logES = null;
+
+            // 可选：直接解析 done 的 job json 来更新视频（你也可以继续用 pollVideo）
+            try {
+            const job = JSON.parse(e.data);
+            if (job.video_path) {
+                const videoEl = document.getElementById('chatVideo');
+                const url = '/' + String(job.video_path).replace(/^\/+/, '') + '?t=' + Date.now();
+                videoEl.src = url;
+                videoEl.load();
+                showMessage('视频已生成！（来自 SSE done）');
+            }
+            } catch (_) {}
+        });
+
+        logES.addEventListener("error", (e) => {
+            // EventSource 断线会自动重连，这里别当成致命错误
+            appendLog("[frontend] SSE reconnecting...");
+        });
+        }
     </script>
 </body>
-
 </html>

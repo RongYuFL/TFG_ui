@@ -1,92 +1,336 @@
 <!DOCTYPE html>
 <html lang="zh">
-
 <head>
     <meta charset="UTF-8">
-    <title>模型训练界面</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>模型训练</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #0f0f0f;
+            --card-bg: #151515;
+            --border: #252525;
+            --text-primary: #d0d0d0;
+            --text-secondary: #999999;
+            --accent: #2a5fa8;
+            --accent-hover: #1e4a7a;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-container {
+            width: 90%; max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { color: var(--accent); font-size: 24px; font-weight: bold; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .nav-link:hover { background: var(--border); color: #fff; }
+        .nav-link.active { background: var(--border); color: var(--accent); }
+
+        /* 主容器 */
+        .container {
+            width: 90%; max-width: 1200px; margin: 30px auto;
+            background: var(--card-bg);
+            padding: 30px; border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .page-title {
+            font-size:24px; color:var(--accent);
+            margin-bottom:25px; padding-bottom:10px;
+            border-bottom:1px solid var(--border);
+        }
+
+        /* 双栏布局 */
+        .page-content {
+            display:grid; grid-template-columns:3fr 2fr; gap:30px;
+        }
+
+        /* 视频区 */
+        .video-section {
+            background: var(--bg-secondary);
+            border:1px solid var(--border);
+            border-radius:10px; padding:20px;
+        }
+        .video-title { color:var(--text-secondary); margin-bottom:12px; }
+        .video-box {
+            background:#0c0c0c; border-radius:8px;
+            height:420px; display:flex;
+            justify-content:center; align-items:center;
+            overflow:hidden;
+        }
+        #trainVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            background: var(--bg-secondary);
+            border:1px solid var(--border);
+            border-radius:10px; padding:25px;
+        }
+        .form-group { margin-bottom:22px; }
+        .form-label { display:block; margin-bottom:8px; color:var(--text-secondary); font-weight:bold; }
+        .form-input, select.form-input, textarea.form-input {
+            width:100%; padding:12px; background:#0c0c0c;
+            border:1px solid #2a2a2a; border-radius:6px;
+            color:var(--text-primary); font-size:14px;
+        }
+        .form-input:focus {
+            outline:none; border-color:var(--accent);
+            box-shadow:0 0 0 2px rgba(42,95,168,.2);
+        }
+        textarea.form-input { min-height:120px; resize:vertical; }
+        .btn-submit {
+            width:100%; background:var(--accent);
+            color:#fff; border:none; padding:15px;
+            border-radius:8px; font-size:16px; cursor:pointer;
+            transition:0.3s;
+        }
+        .btn-submit:hover { background:var(--accent-hover); }
+        
+        /* 返回首页按钮 */
+        .btn-home {
+            width:100%; 
+            background:transparent;
+            color:var(--text-secondary); 
+            border:1px solid var(--border); 
+            padding:15px;
+            border-radius:8px; 
+            font-size:16px; 
+            cursor:pointer;
+            transition:0.3s; 
+            margin-top:10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-home:hover {
+            background:var(--border); 
+            color:#fff;
+        }
+
+        /* 加载 & 消息 */
+        .loading {
+            position:fixed; inset:0; background:rgba(0,0,0,0.92);
+            display:none; justify-content:center; align-items:center; z-index:1000;
+        }
+        .loading-content { background:var(--card-bg); padding:35px; border-radius:12px; text-align:center; border:1px solid var(--border); }
+        .spinner {
+            width:48px; height:48px; border:5px solid #2a2a2a;
+            border-top:5px solid var(--accent); border-radius:50%;
+            animation:spin 1s linear infinite; margin-bottom:15px;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        .message {
+            position:fixed; top:20px; right:20px;
+            background:var(--card-bg); padding:15px 25px;
+            border-radius:8px; border:1px solid var(--border);
+            box-shadow:0 4px 15px rgba(0,0,0,0.5);
+            display:none; z-index:1001;
+        }
+
+        @media (max-width: 768px) {
+            .page-content { grid-template-columns:1fr; }
+        }
+    </style>
 </head>
-
-<body class="subpage-bg">
-    <h2>模型训练界面</h2>
-    <div class="video-page-container">
-        <!-- 左侧：训练结果视频 -->
-        <div class="video-display">
-            <video id="trainVideo" controls width="420">
-                <source src="{{ url_for('static', filename='videos/sample.mp4') }}" type="video/mp4">
-            </video>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">DATA HAMMER GROUP</div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">首页</a>
+                <a href="/model_training" class="nav-link active">训练模型</a>
+                <a href="/video_generation" class="nav-link">视频生成</a>
+                <a href="/chat_system" class="nav-link">人机对话</a>
+            </div>
         </div>
+    </nav>
 
-        <!-- 右侧：输入框 -->
-        <div class="form-section">
-            <form id="trainForm">
-                <div class="form-group">
-                    <label>模型选择</label>
-                    <select name="model_choice">
-                        <option value="modelA">Model A</option>
-                        <option value="modelB">Model B</option>
-                        <option value="SyncTalk">SyncTalk</option>
-                    </select>
+    <div class="container">
+        <h2 class="page-title">模型训练</h2>
+        <div class="page-content">
+            <div class="video-section">
+                <div class="video-title">训练预览</div>
+                <div class="video-box">
+                    <video id="trainVideo" controls>
+                        <source src="static/videos/sample.mp4" type="video/mp4">
+                        您的浏览器不支持视频标签。
+                    </video>
                 </div>
+            </div>
 
-                <div class="form-group">
-                    <label>参考视频/图像地址</label>
-                    <input type="text" name="ref_video" placeholder="请输入参考视频或图像的相对路径">
-                </div>
+            <div class="control-panel">
+                <form id="trainForm">
+                    <div class="form-group">
+                        <label class="form-label">模型选择</label>
+                        <select name="model_choice" class="form-input">
+                            <option value="AD-NeRF">AD-NeRF</option>
+                            <option value="modelB">Model B</option>
+                            <option value="SyncTalk">SyncTalk</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label>GPU选择</label>
-                    <select name="gpu_choice">
-                        <option value="GPU0">GPU 0</option>
-                        <option value="GPU1">GPU 1</option>
-                    </select>
-                </div>
+                    <div class="form-group">
+                        <label class="form-label">ID（人物，如dataset/vids/Obama.mp4填Obama）</label>
+                        <input type="text" name="id" class="form-input" placeholder="例如：Obama" required>
+                    </div>
 
-                <div class="form-group">
-                    <label>Epoch（训练轮数）</label>
-                    <input type="number" name="epoch" min="1" value="10">
-                </div>
+                    <div class="form-group">
+                        <label class="form-label">GPU选择</label>
+                        <select name="gpu_choice" class="form-input">
+                            <option value="GPU0">GPU 0</option>
+                            <option value="GPU1">GPU 1</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label>自定义训练参数</label>
-                    <textarea name="custom_params" placeholder="请输入自定义参数..."></textarea>
-                </div>
+                    <div class="form-group">
+                        <label class="form-label">Epoch（训练轮数）</label>
+                        <input type="number" name="epoch" class="form-input" min="1" value="10" required>
+                    </div>
 
-                <button type="submit" class="generate-btn">Training!</button>
-            </form>
+                    <div class="form-group">
+                        <label class="form-label">是否执行预处理（Step0~7）</label>
+                        <select name="preprocess" class="form-input">
+                            <option value="off">off（跳过，推荐日常训练）</option>
+                            <option value="on">on</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">自定义训练参数</label>
+                        <textarea name="custom_params" class="form-input" placeholder="请输入自定义参数..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit">开始训练</button>
+                    <!-- 返回首页按钮 -->
+                    <button type="button" class="btn-home" onclick="window.location.href='/'">
+                        <i class="fas fa-home"></i> 返回首页
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
+    <!-- 加载 & 消息 -->
+    <div class="loading" id="loading">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div id="loading-text">训练中...</div>
+        </div>
+    </div>
+
+    <div class="message" id="message">
+        <div id="message-text"></div>
+    </div>
+
     <script>
+        // 工具函数
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loading-text');
+        const message = document.getElementById('message');
+        const messageText = document.getElementById('message-text');
+
+        function showLoading(text = '处理中...') {
+            loadingText.textContent = text;
+            loading.style.display = 'flex';
+        }
+        function hideLoading() { loading.style.display = 'none'; }
+        function showMessage(text, time = 3500) {
+            messageText.textContent = text;
+            message.style.display = 'block';
+            setTimeout(() => message.style.display = 'none', time);
+        }
+
+        // 表单验证
+        function validateTrainForm(formData) {
+            const id = formData.get('id');
+            const epoch = formData.get('epoch');
+            
+            if (!id || id.trim() === '') {
+                showMessage('请输入人物ID');
+                return false;
+            }
+            
+            if (!epoch || parseInt(epoch) < 1) {
+                showMessage('训练轮数必须大于0');
+                return false;
+            }
+            
+            return true;
+        }
+
         document.getElementById('trainForm').addEventListener('submit', function (e) {
             e.preventDefault();
+            
             const formData = new FormData(this);
-
-            // 立即从表单获取视频路径并播放
+            
+            // 验证表单
+            if (!validateTrainForm(formData)) {
+                return;
+            }
+            
+            showLoading('模型训练中...');
+            
+            // 预览参考视频
             const refVideoPath = formData.get('ref_video');
             const videoEl = document.getElementById('trainVideo');
-
-            if (refVideoPath) {
-                // 立即设置视频源并播放
-                const newSrc = "/" + refVideoPath.replace("\\", "/") + '?t=' + new Date().getTime();
-                videoEl.src = newSrc;
-                videoEl.load();
-                videoEl.play().catch(e => console.log('自动播放可能被阻止:', e));
-            }
 
             fetch('/model_training', {
                 method: 'POST',
                 body: formData
             })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        alert('训练完成！');
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`HTTP错误! 状态: ${res.status}`);
+                }
+                return res.json();
+            })
+            .then(data => {
+                hideLoading();
+                if (data.status === 'success') {
+                    // 如果有视频路径返回，更新视频显示
+                    if (data.video_path) {
+                        const newSrc = data.video_path + '?t=' + new Date().getTime();
+                        videoEl.src = newSrc;
+                        videoEl.load();
+                        videoEl.play().catch(e => console.log('自动播放可能被阻止:', e));
                     }
-                })
-                .catch(err => console.error('错误:', err));
+                    showMessage('训练完成！');
+                } else {
+                    showMessage('训练失败: ' + (data.message || '未知错误'));
+                }
+            })
+            .catch(err => {
+                hideLoading();
+                console.error('错误:', err);
+                showMessage('请求失败: ' + err.message);
+            });
         });
     </script>
 </body>
-
 </html>
