@@ -1,99 +1,638 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <title>DATA HAMMER GROUP TALKING SYSTEM</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DATA HAMMER TALKING SYSTEM - 优化版</title>
+    
+    <!-- Font Awesome图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 现有CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
+    
+    <!-- 强制生效的内联样式（简化版） -->
     <style>
-        body.main-bg {
-            background: radial-gradient(circle at center, #0a0a0a 0%, #1b1b1b 100%);
-            color: #fff;
-            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
+        /* ===== 关键修复样式 ===== */
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            min-height: 100vh !important;
+            transition: background-color 0.3s ease, color 0.3s ease !important;
         }
-
-        .container {
-            text-align: center;
-            padding: 40px 60px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 20px;
-            box-shadow: 0 0 40px rgba(0, 200, 255, 0.2);
-            backdrop-filter: blur(10px);
-            animation: fadeIn 1.2s ease;
+        
+        /* 基础主题样式 */
+        body {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-family: 'Microsoft YaHei', sans-serif;
         }
-
-        h1 {
-            font-size: 2.2rem;
-            letter-spacing: 2px;
-            color: #00e5ff;
-            margin-bottom: 40px;
-            text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
-            animation: glowText 3s infinite alternate;
+        
+        /* 主题属性覆盖 */
+        [data-theme="dark"] body {
+            background-color: #1a1a1a;
+            color: #ffffff;
         }
-
-        .button-container {
+        
+        [data-theme="nature"] body {
+            background-color: #f5f5dc;
+            color: #2c3e50;
+        }
+        
+        /* 主题控制栏 */
+        .theme-controls {
+            position: fixed !important;
+            top: 20px !important;
+            right: 20px !important;
+            z-index: 1000 !important;
+            background-color: #ffffff !important;
+            border: 1px solid #e0e0e0 !important;
+            padding: 12px 20px !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08) !important;
+            display: flex !important;
+            gap: 15px !important;
+            align-items: center !important;
+        }
+        
+        [data-theme="dark"] .theme-controls {
+            background-color: #2d2d2d !important;
+            border-color: #404040 !important;
+            color: #ffffff !important;
+        }
+        
+        [data-theme="nature"] .theme-controls {
+            background-color: #ffffff !important;
+            border-color: #bdc3c7 !important;
+        }
+        
+        /* 主题按钮 */
+        .theme-btn {
+            padding: 8px 16px !important;
+            border: 1px solid #e0e0e0 !important;
+            background-color: transparent !important;
+            color: #2c3e50 !important;
+            border-radius: 20px !important;
+            cursor: pointer !important;
+            font-size: 14px !important;
+            transition: all 0.3s ease !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+        }
+        
+        .theme-btn:hover {
+            background-color: #4A90E2 !important;
+            color: white !important;
+            border-color: #4A90E2 !important;
+        }
+        
+        .theme-btn.active {
+            background-color: #4A90E2 !important;
+            color: white !important;
+            border-color: #4A90E2 !important;
+        }
+        
+        [data-theme="dark"] .theme-btn {
+            border-color: #404040 !important;
+            color: #ffffff !important;
+        }
+        
+        /* 选择器样式 */
+        .font-selector, .audio-selector {
+            padding: 6px 12px !important;
+            border: 1px solid #e0e0e0 !important;
+            border-radius: 8px !important;
+            background-color: #ffffff !important;
+            color: #2c3e50 !important;
+            cursor: pointer !important;
+            font-size: 14px !important;
+        }
+        
+        [data-theme="dark"] .font-selector,
+        [data-theme="dark"] .audio-selector {
+            background-color: #363636 !important;
+            border-color: #404040 !important;
+            color: #ffffff !important;
+        }
+        
+        /* 控制组样式 */
+        .control-group {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+        }
+        
+        .control-label {
+            font-size: 14px !important;
+            color: #7f8c8d !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+        }
+        
+        [data-theme="dark"] .control-label {
+            color: #b0b0b0 !important;
+        }
+        
+        /* ===== 首页内容样式 ===== */
+        .hero-section {
+            min-height: 80vh;
             display: flex;
             flex-direction: column;
-            gap: 20px;
-        }
-
-        .button-container button {
-            background: linear-gradient(90deg, #00c6ff, #0072ff);
-            border: none;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #4A90E2 0%, #7B68EE 100%);
             color: white;
-            font-size: 1.1rem;
-            font-weight: bold;
-            padding: 14px 0;
+            border-radius: 0 0 12px 12px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-title {
+            font-size: 3.5em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .hero-subtitle {
+            font-size: 1.5em;
+            margin-bottom: 40px;
+            max-width: 800px;
+            opacity: 0.9;
+            z-index: 1;
+        }
+        
+        .module-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 0 20px;
+            max-width: 1200px;
+            margin: 0 auto 60px;
+        }
+        
+        .module-card {
+            background-color: #ffffff;
             border-radius: 12px;
-            cursor: pointer;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border: 1px solid #e0e0e0;
             transition: all 0.3s ease;
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+            text-align: center;
+            cursor: pointer;
         }
-
-        .button-container button:hover {
+        
+        [data-theme="dark"] .module-card {
+            background-color: #2d2d2d;
+            border-color: #404040;
+        }
+        
+        .module-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+            border-color: #4A90E2;
+        }
+        
+        .module-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4A90E2, #7B68EE);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            color: white;
+            font-size: 2em;
+        }
+        
+        .module-title {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        [data-theme="dark"] .module-title {
+            color: #ffffff;
+        }
+        
+        .module-description {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        [data-theme="dark"] .module-description {
+            color: #b0b0b0;
+        }
+        
+        .module-link {
+            display: inline-block;
+            padding: 10px 25px;
+            background: #4A90E2;
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .module-link:hover {
+            background: #7B68EE;
             transform: scale(1.05);
-            background: linear-gradient(90deg, #0072ff, #00c6ff);
-            box-shadow: 0 0 25px rgba(0, 229, 255, 0.6);
         }
-
-        .button-container button:active {
-            transform: scale(0.98);
+        
+        .features-section {
+            padding: 60px 20px;
+            background: #f1f3f4;
+            border-radius: 12px;
+            margin: 40px auto;
+            max-width: 1200px;
         }
-
-        @keyframes glowText {
-            from { text-shadow: 0 0 10px #00e5ff; }
-            to { text-shadow: 0 0 25px #00ffff, 0 0 50px #00ffff; }
+        
+        [data-theme="dark"] .features-section {
+            background-color: #252525;
         }
-
+        
+        .section-title {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 50px;
+            color: #2c3e50;
+        }
+        
+        [data-theme="dark"] .section-title {
+            color: #ffffff;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+        }
+        
+        .feature-item {
+            text-align: center;
+            padding: 25px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
+        }
+        
+        [data-theme="dark"] .feature-item {
+            background-color: #2d2d2d;
+        }
+        
+        .feature-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        }
+        
+        .feature-icon {
+            color: #4A90E2;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            background: #ffffff;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 60px;
+            color: #7f8c8d;
+        }
+        
+        [data-theme="dark"] footer {
+            background-color: #2d2d2d;
+            border-color: #404040;
+            color: #b0b0b0;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2.5em; }
+            .hero-subtitle { font-size: 1.2em; }
+            .module-cards { grid-template-columns: 1fr; }
+            .theme-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+                top: 10px;
+                right: 10px;
+                left: 10px;
+            }
+        }
+        
+        /* 动画 */
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-
-        /* 可选底部标识 */
-        .footer {
-            position: absolute;
-            bottom: 15px;
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.4);
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
         }
+        
+        .fade-in { animation: fadeIn 0.5s ease; }
+        .slide-in { animation: slideIn 0.3s ease; }
     </style>
 </head>
-<body class="main-bg">
-    <div class="container">
-        <h1>DATA HAMMER GROUP<br>TALKING SYSTEM</h1>
-        <div class="button-container">
-            <button onclick="window.location.href='/model_training'">训练模型</button>
-            <button onclick="window.location.href='/video_generation'">视频生成</button>
-            <button onclick="window.location.href='/chat_system'">人机对话</button>
+<body>
+    <!-- ========== 主题控制栏 ========== -->
+    <div class="theme-controls glass-effect fade-in">
+        <div class="control-group">
+            <span class="control-label"><i class="fas fa-palette"></i> 主题：</span>
+            <button class="theme-btn" data-theme="light">
+                <i class="fas fa-sun"></i> 浅色
+            </button>
+            <button class="theme-btn" data-theme="dark">
+                <i class="fas fa-moon"></i> 深色
+            </button>
+            <button class="theme-btn" data-theme="nature">
+                <i class="fas fa-leaf"></i> 自然
+            </button>
+        </div>
+        
+        <div class="control-group">
+            <span class="control-label"><i class="fas fa-font"></i> 字体：</span>
+            <select class="font-selector" id="fontSelector">
+                <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                <option value="'Inter', 'Microsoft YaHei', sans-serif">Inter字体</option>
+                <option value="'Ma Shan Zheng', cursive">马善政体</option>
+                <option value="'ZCOOL QingKe HuangYou', sans-serif">站酷庆科黄油体</option>
+                <option value="'SimSun', serif">宋体</option>
+                <option value="'KaiTi', cursive">楷体</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <span class="control-label"><i class="fas fa-volume-up"></i> 音频：</span>
+            <select class="audio-selector" id="audioSelector">
+                <option value="normal">原声</option>
+                <option value="low">低沉</option>
+                <option value="high">高音</option>
+                <option value="slow">慢速</option>
+                <option value="fast">快速</option>
+            </select>
         </div>
     </div>
-    <div class="footer">© 2025 DATA HAMMER LAB</div>
+    
+    <!-- ========== 英雄区域 ========== -->
+    <section class="hero-section">
+        <h1 class="hero-title">DATA HAMMER TALKING SYSTEM</h1>
+        <p class="hero-subtitle">智能对话 · 模型训练 · 视频生成一体化平台</p>
+        <div style="display: flex; gap: 20px; margin-top: 20px; z-index: 1;">
+            <a href="#modules" class="module-link" style="background: white; color: #4A90E2;">
+                <i class="fas fa-rocket"></i> 开始探索
+            </a>
+            <a href="#features" class="module-link" style="background: transparent; border: 2px solid white;">
+                <i class="fas fa-info-circle"></i> 了解更多
+            </a>
+        </div>
+    </section>
+    
+    <!-- ========== 主要功能模块 ========== -->
+    <section id="modules" class="module-cards">
+        <div class="module-card slide-in" onclick="window.location.href='/chat_system'">
+            <div class="module-icon">
+                <i class="fas fa-comments"></i>
+            </div>
+            <h3 class="module-title">人机对话系统</h3>
+            <p class="module-description">
+                先进的AI对话引擎，支持语音输入、情感分析、多轮对话，提供智能交互体验。
+            </p>
+            <a href="/chat_system" class="module-link">进入对话</a>
+        </div>
+        
+        <div class="module-card slide-in" style="animation-delay: 0.1s;" onclick="window.location.href='/model_training'">
+            <div class="module-icon">
+                <i class="fas fa-brain"></i>
+            </div>
+            <h3 class="module-title">模型训练平台</h3>
+            <p class="module-description">
+                可视化模型训练界面，支持参数调节、进度监控、性能评估一站式服务。
+            </p>
+            <a href="/model_training" class="module-link">开始训练</a>
+        </div>
+        
+        <div class="module-card slide-in" style="animation-delay: 0.2s;" onclick="window.location.href='/video_generation'">
+            <div class="module-icon">
+                <i class="fas fa-video"></i>
+            </div>
+            <h3 class="module-title">智能视频生成</h3>
+            <p class="module-description">
+                基于AI的视频生成系统，文字描述即可创建高质量视频，支持多种风格和参数调节。
+            </p>
+            <a href="/video_generation" class="module-link">生成视频</a>
+        </div>
+    </section>
+    
+    <!-- ========== 功能特色 ========== -->
+    <section id="features" class="features-section">
+        <h2 class="section-title">平台特色功能</h2>
+        <div class="features-grid">
+            <div class="feature-item fade-in">
+                <div class="feature-icon">
+                    <i class="fas fa-magic"></i>
+                </div>
+                <h3>主题定制</h3>
+                <p>支持浅色、深色、自然等多种主题，可根据喜好自由切换界面风格。</p>
+            </div>
+            
+            <div class="feature-item fade-in" style="animation-delay: 0.1s;">
+                <div class="feature-icon">
+                    <i class="fas fa-font"></i>
+                </div>
+                <h3>字体选择</h3>
+                <p>提供多种字体选择，包括中文字体和英文字体，满足不同阅读习惯。</p>
+            </div>
+            
+            <div class="feature-item fade-in" style="animation-delay: 0.2s;">
+                <div class="feature-icon">
+                    <i class="fas fa-volume-up"></i>
+                </div>
+                <h3>音频处理</h3>
+                <p>支持音频升降调、速度调节，优化语音交互体验。</p>
+            </div>
+            
+            <div class="feature-item fade-in" style="animation-delay: 0.3s;">
+                <div class="feature-icon">
+                    <i class="fas fa-mobile-alt"></i>
+                </div>
+                <h3>响应式设计</h3>
+                <p>完美适配电脑、平板、手机等不同设备屏幕尺寸。</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- ========== 页脚 ========== -->
+    <footer>
+        <p>© 2025 DATA HAMMER LAB | 前端优化设计版本 v2.0</p>
+        <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">
+            <i class="fas fa-code"></i> 由 AI 助手优化设计 | 
+            <i class="fas fa-heart" style="color: #e74c3c;"></i> 追求卓越用户体验
+        </p>
+    </footer>
+    
+    <!-- ========== JavaScript ========== -->
+    <!-- 使用修复后的主题管理器 -->
+    <script src="{{ url_for('static', filename='js/theme-manager-fixed.js') }}"></script>
+    
+    <!-- 页面交互脚本 -->
+    <script>
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎉 页面加载完成 - DATA HAMMER系统已就绪');
+            
+            // 模块卡片点击效果
+            document.querySelectorAll('.module-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                });
+            });
+            
+            // 平滑滚动
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+            
+            // 检查主题管理器
+            setTimeout(() => {
+                if (typeof applyTheme !== 'undefined') {
+                    console.log('✅ 主题管理器已正确加载');
+                } else {
+                    console.warn('⚠️ 主题管理器未加载，使用备用方案');
+                    loadFallbackThemeManager();
+                }
+            }, 100);
+        });
+        
+        // 备用主题管理器（如果主管理器未加载）
+        function loadFallbackThemeManager() {
+            console.log('🔄 加载备用主题管理器');
+            
+            // 应用主题函数
+            function applyTheme(theme) {
+                const colors = {
+                    light: { bg: '#f8f9fa', text: '#2c3e50', name: '浅色' },
+                    dark: { bg: '#1a1a1a', text: '#ffffff', name: '深色' },
+                    nature: { bg: '#f5f5dc', text: '#2c3e50', name: '自然' }
+                }[theme] || { bg: '#f8f9fa', text: '#2c3e50', name: '浅色' };
+                
+                // 强制应用
+                document.body.style.backgroundColor = colors.bg;
+                document.body.style.color = colors.text;
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                
+                // 更新按钮
+                document.querySelectorAll('.theme-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-theme') === theme);
+                });
+                
+                console.log('✅ 备用主题已应用:', colors.name);
+            }
+            
+            // 绑定主题按钮
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.onclick = function() {
+                    applyTheme(this.getAttribute('data-theme'));
+                };
+            });
+            
+            // 应用保存的主题
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            applyTheme(savedTheme);
+            
+            // 字体选择器
+            const fontSelector = document.getElementById('fontSelector');
+            if (fontSelector) {
+                const savedFont = localStorage.getItem('font');
+                if (savedFont) {
+                    fontSelector.value = savedFont;
+                    document.body.style.fontFamily = savedFont;
+                }
+                fontSelector.onchange = function() {
+                    document.body.style.fontFamily = this.value;
+                    localStorage.setItem('font', this.value);
+                };
+            }
+            
+            // 音频选择器
+            const audioSelector = document.getElementById('audioSelector');
+            if (audioSelector) {
+                const savedAudio = localStorage.getItem('audio');
+                if (savedAudio) audioSelector.value = savedAudio;
+                audioSelector.onchange = function() {
+                    localStorage.setItem('audio', this.value);
+                };
+            }
+            
+            // 暴露给全局
+            window.applyTheme = applyTheme;
+            console.log('✅ 备用主题管理器加载完成');
+        }
+        
+        // 全局调试函数（兼容性）
+        window.debugTheme = function() {
+            console.log('=== 主题系统调试 ===');
+            console.log('1. 本地存储主题:', localStorage.getItem('theme'));
+            console.log('2. HTML data-theme:', document.documentElement.getAttribute('data-theme'));
+            console.log('3. Body背景色:', getComputedStyle(document.body).backgroundColor);
+            console.log('4. Body文字色:', getComputedStyle(document.body).color);
+            console.log('5. Body字体:', getComputedStyle(document.body).fontFamily);
+            console.log('6. 按钮数量:', document.querySelectorAll('.theme-btn').length);
+            
+            // 测试按钮功能
+            const btn = document.querySelector('.theme-btn[data-theme="dark"]');
+            if (btn) {
+                console.log('7. 深色按钮:', btn.outerHTML);
+                console.log('8. 按钮点击事件:', btn.onclick ? '已绑定' : '未绑定');
+            }
+        };
+        
+        // 一键重置
+        window.resetTheme = function() {
+            if (confirm('确定要重置所有主题设置吗？')) {
+                localStorage.clear();
+                location.reload();
+            }
+        };
+    </script>
+    
+    <!-- 调试按钮（开发用） -->
+    <div style="position: fixed; bottom: 20px; left: 20px; z-index: 9999; display: flex; gap: 10px;">
+        <button onclick="debugTheme()" style="padding: 8px 12px; background: #FF6B6B; color: white; border: none; border-radius: 4px; font-size: 12px;">
+            调试主题
+        </button>
+        <button onclick="resetTheme()" style="padding: 8px 12px; background: #4A90E2; color: white; border: none; border-radius: 4px; font-size: 12px;">
+            重置设置
+        </button>
+    </div>
 </body>
 </html>
