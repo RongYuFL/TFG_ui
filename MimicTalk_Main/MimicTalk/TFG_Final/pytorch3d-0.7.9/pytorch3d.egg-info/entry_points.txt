@@ -1,0 +1,4 @@
+[console_scripts]
+pytorch3d_implicitron_runner = pytorch3d.implicitron_trainer.experiment:experiment
+pytorch3d_implicitron_visualizer = pytorch3d.implicitron_trainer.visualize_reconstruction:main
+
