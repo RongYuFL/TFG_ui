@@ -7,8 +7,8 @@ build/
 dist/
 *.egg-info/
 
-SyncTalk/SyncTalk/
+/SyncTalk/
+/SyncTalk-Docker/
 
-GPT-SoVITS/
-
-test_data/
+static/audios/
+static/videos/

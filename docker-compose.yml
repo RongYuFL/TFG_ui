@@ -1,0 +1,34 @@
+services:
+  ui:
+    build:
+      context: .
+    image: my_tfg_ui:latest
+    container_name: my_tfg_ui
+    ports:
+      - "5001:5001"
+    environment:
+      - TZ=Asia/Shanghai
+      - ZHIPU_API_KEY=${ZHIPU_API_KEY}
+    volumes:
+      - ./SyncTalk:/workspace/SyncTalk
+      - ./static:/workspace/static
+      - ./vosk-model-small-cn-0.22:/workspace/vosk-model-small-cn-0.22
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  # Build-only service to provide the synctalk:latest image used by run_synctalk.sh
+  synctalk:
+    build:
+      context: ./SyncTalk
+    image: synctalk:latest
+    container_name: synctalk_image_builder
+    profiles:
+      - buildonly
+    # Optional GPU reservation if you want this service running; usually we just build the image.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+              count: all
+    command: ["python", "--help"]
