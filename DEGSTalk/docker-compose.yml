@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  degstalk:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: degstalk:latest
+    container_name: degstalk
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Mount data directory
+      - ./data:/workspace/data
+      # Mount output directory
+      - ./output:/workspace/output
+      # Mount assets directory (for models)
+      - ./assets:/workspace/assets
+      # Optional: mount code for development (uncomment for live editing)
+      # - .:/workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    # Expose TensorBoard port
+    ports:
+      - "6006:6006"
+    # Expose GUI port (if using GUI client)
+    #   - "6009:6009"
+    # Restart policy
+    restart: unless-stopped
+    # Resource limits (adjust based on your system)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: /bin/bash
